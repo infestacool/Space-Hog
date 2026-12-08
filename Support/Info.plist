@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Disk Goblin</string>
+    <key>CFBundleDisplayName</key>
+    <string>Disk Goblin</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.infestacool.DiskGoblin</string>
+    <key>CFBundleExecutable</key>
+    <string>DiskGoblin</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.utilities</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>A small, hungry creature that eats your wasted disk space.</string>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>The goblin wants to sniff your Desktop to see what's taking up space. It only reads sizes — nothing is changed unless you feed it something.</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>The goblin wants to sniff your Documents to see what's taking up space. It only reads sizes — nothing is changed unless you feed it something.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>The goblin wants to sniff your Downloads (its favourite buffet) to find old installers and forgotten files.</string>
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>The goblin wants to sniff this drive to see what's taking up space.</string>
+    <key>NSNetworkVolumesUsageDescription</key>
+    <string>The goblin wants to sniff this network drive to see what's taking up space.</string>
+</dict>
+</plist>
