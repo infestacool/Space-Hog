@@ -4,7 +4,7 @@
 
 A native macOS app (SwiftUI) that shows you where all your gigabytes went and helps you clear them out. It uses dark mode by default and comes with two themes:
 
-- **Space Hog** (default): a neon salvage-ship HUD. You chart the star map, find threats, and jettison cargo.
+- **Space Hog** (default): 1950s atomic-age sci-fi. Robo-Hog charts your disk, finds space menaces, and zaps junk with a ray gun.
 - **Disk Goblin** (classic): the original small, hungry goblin that sniffs your disk and eats your junk.
 
 Switch between them in **Settings (⌘,) → Theme** or **View → Theme**. The change is instant, keeps your current scan, and swaps the Dock icon too.
@@ -31,19 +31,19 @@ open "dist/Disk Goblin.app"
 
 ## What it does
 
-- **🗺️ Map** (Star Map): a clickable treemap of the folder you scan. Click a folder to dive in, click a file to inspect it, and right-click anything to show it in Finder or feed it to the goblin.
-- **💰 Treasure Hoard** (Big Cargo): the 100 biggest single files.
-- **🕵️ Suspects** (Threats): known space hogs (app caches, Xcode DerivedData and simulators, node_modules and virtualenvs, Docker, iPhone backups, old installers and archives in Downloads, and fossils untouched for 2+ years). Each has a safety rating:
-  - 🟢 **Snack** / **Safe to vent**: regenerates by itself
-  - 🟡 **Sniff first** / **Scan first**: probably fine, but check it
-  - 🔴 **Precious?** / **Precious cargo**: could matter, so look closely
+- **🗺️ Map** (Star Chart): a clickable treemap of the folder you scan. Click a folder to dive in, click a file to inspect it, and right-click anything to show it in Finder or feed it to the goblin.
+- **💰 Treasure Hoard** (Cargo Hold): the 100 biggest single files.
+- **🕵️ Suspects** (Menaces): known space hogs (app caches, Xcode DerivedData and simulators, node_modules and virtualenvs, Docker, iPhone backups, old installers and archives in Downloads, and fossils untouched for 2+ years). Each has a safety rating:
+  - 🟢 **Snack** / **Harmless**: regenerates by itself
+  - 🟡 **Sniff first** / **Caution**: probably fine, but check it
+  - 🔴 **Precious?** / **Danger!**: could matter, so look closely
 
   Where there's a tidier way to clean something (`brew cleanup`, `docker system prune`, …), the app shows the command with a copy button.
-- **👯 Evil Twins** (Clones): duplicate files over 20 MB, compared by content. It won't let you eat the last copy.
+- **👯 Evil Twins** (Twin Planets): duplicate files over 20 MB, compared by content. It won't let you eat the last copy.
 - **🚫 Excluded folders**: folders the goblin never sniffs, such as backup drives, VMs, or anything you'd rather not see. Add them with the **Exclude…** button (or the Goblin / Space Hog menu → Excluded Folders, ⇧⌘E), or right-click a folder on the map → **Exclude from Scans**. They're remembered between launches.
-- **Goblin belly** (Jettisoned): a running total of what you've fed it this session.
+- **Goblin belly** (Zapped): a running total of what you've fed it this session.
 
-The disk gauge (Hull Capacity) gives you a rank based on how full your disk is.
+The disk gauge (Hog-O-Meter) gives you a rank based on how full your disk is.
 
 ## Safety
 

@@ -33,14 +33,16 @@ struct Palette {
         onPrimary: Color(hex: 0x10200a),
         safe: Color(hex: 0x3f9b4a), think: Color(hex: 0xc9921c), care: Color(hex: 0xc94f4f))
 
+    /// 1950s atomic-age: midnight sky, cream type, turquoise, rocket red, mustard.
     static let spaceHog = Palette(
-        bg: Color(light: 0xe9eff9, dark: 0x050913), paper: Color(light: 0xffffff, dark: 0x0b1326),
-        ink: Color(light: 0x0b1630, dark: 0xd4ecff), muted: Color(light: 0x56688a, dark: 0x6f88ab),
-        line: Color(light: 0xc9d6ec, dark: 0x1a2a4a), primary: Color(light: 0x0090b8, dark: 0x3ee6ff),
-        primaryDk: Color(light: 0x006b8a, dark: 0x1795b8), accent: Color(light: 0xc21f9c, dark: 0xff4fd8),
-        warn: Color(hex: 0xffb020), danger: Color(hex: 0xff4560), tileInk: Color(light: 0x0b1630, dark: 0xeaf7ff),
-        onPrimary: Color(light: 0xffffff, dark: 0x02111a),
-        safe: Color(light: 0x0f9e74, dark: 0x2ee6a6), think: Color(hex: 0xe39a12), care: Color(hex: 0xff4560))
+        bg: Color(light: 0xf1e6cc, dark: 0x0c1626), paper: Color(light: 0xfbf5e6, dark: 0x14243b),
+        ink: Color(light: 0x1b2738, dark: 0xf4ead0), muted: Color(light: 0x66727f, dark: 0x97a8b4),
+        line: Color(light: 0xdccfae, dark: 0x2a4260), primary: Color(light: 0x1c8c84, dark: 0x4fd1c5),
+        primaryDk: Color(light: 0x136760, dark: 0x2a9d93), accent: Color(light: 0xd63a22, dark: 0xff6a45),
+        warn: Color(hex: 0xf5b82e), danger: Color(hex: 0xff4b3a), tileInk: Color(light: 0x1b2738, dark: 0xfdf6e3),
+        onPrimary: Color(light: 0xffffff, dark: 0x0c1626),
+        safe: Color(light: 0x2f8f57, dark: 0x7dd99a), think: Color(light: 0xc98a0c, dark: 0xf5b82e),
+        care: Color(light: 0xd63a22, dark: 0xff6a45))
 }
 
 /// Theme tokens for the current skin.
@@ -68,9 +70,22 @@ enum T {
     }
 }
 
-/// Display font: rounded for the goblin, monospaced HUD type for the hog.
+/// Display font: rounded for the goblin, space-age Futura for the hog.
 func fun(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
-    .system(size: size, weight: weight, design: Skin.current.isHog ? .monospaced : .rounded)
+    guard Skin.current.isHog else { return .system(size: size, weight: weight, design: .rounded) }
+    let heavy = weight == .bold || weight == .heavy || weight == .black
+    return .custom(heavy ? "Futura-Bold" : "Futura-Medium", size: size)
+}
+
+/// Small all-caps labels (hog): bold Futura.
+func hud(_ size: CGFloat) -> Font { .custom("Futura-Bold", size: size) }
+
+/// B-movie poster headline.
+func poster(_ size: CGFloat) -> Font { .custom("Futura-CondensedExtraBold", size: size) }
+
+/// Teletype for the robot's messages.
+func typewriter(_ size: CGFloat, bold: Bool = false) -> Font {
+    .custom(bold ? "AmericanTypewriter-Semibold" : "AmericanTypewriter", size: size)
 }
 
 func mono(_ size: CGFloat = 11) -> Font {
@@ -79,31 +94,43 @@ func mono(_ size: CGFloat = 11) -> Font {
 
 // MARK: - Shapes
 
-/// A rectangle with its corners cut off — the sci-fi HUD frame.
-struct Chamfer: Shape {
+/// Soft, generously rounded "bakelite" corners for the hog.
+struct Retro: Shape {
     var cut: CGFloat
     func path(in r: CGRect) -> Path {
-        let c = min(cut, r.width / 2, r.height / 2)
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX + c, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX - c, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.minY + c))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - c))
-        p.addLine(to: CGPoint(x: r.maxX - c, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.minX + c, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.minX, y: r.maxY - c))
-        p.addLine(to: CGPoint(x: r.minX, y: r.minY + c))
-        p.closeSubpath()
-        return p
+        RoundedRectangle(cornerRadius: min(cut * 1.6, r.height / 2, r.width / 2), style: .continuous).path(in: r)
     }
 }
 
-/// Rounded for the goblin, chamfered for the hog.
+/// Rounded for the goblin, extra-round continuous corners for the hog.
 struct SkinShape: Shape {
     var radius: CGFloat
     func path(in r: CGRect) -> Path {
-        Skin.current.isHog ? Chamfer(cut: max(4, radius * 0.6)).path(in: r)
+        Skin.current.isHog ? RoundedRectangle(cornerRadius: min(radius * 1.25, r.height / 2), style: .continuous).path(in: r)
                            : RoundedRectangle(cornerRadius: radius).path(in: r)
+    }
+}
+
+/// Four little rivets in the corners of a hog panel.
+struct Rivets: View {
+    var inset: CGFloat = 9
+    var body: some View {
+        Canvas { ctx, size in
+            guard size.width > 60, size.height > 40 else { return }
+            for (x, y) in [(inset, inset), (size.width - inset, inset), (inset, size.height - inset), (size.width - inset, size.height - inset)] {
+                let r = CGRect(x: x - 2.2, y: y - 2.2, width: 4.4, height: 4.4)
+                ctx.fill(Path(ellipseIn: r), with: .color(T.ink.opacity(0.28)))
+                ctx.fill(Path(ellipseIn: r.insetBy(dx: 1.1, dy: 1.1).offsetBy(dx: -0.5, dy: -0.5)), with: .color(T.ink.opacity(0.35)))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// Hog: a hard, printed-poster drop shadow instead of a neon glow. Goblin: nothing.
+    func retroShadow(_ d: CGFloat = 2) -> some View {
+        shadow(color: Skin.current.isHog ? .black.opacity(0.45) : .clear, radius: 0, x: d, y: d)
     }
 }
 
@@ -114,9 +141,11 @@ extension View {
         return Group {
             if Skin.current.isHog {
                 self
-                    .background(shape.fill(fill.opacity(0.92)))
-                    .overlay(shape.stroke(T.goblin.opacity(strong ? 0.55 : 0.3), lineWidth: 1.2))
-                    .shadow(color: T.goblin.opacity(strong ? 0.16 : 0.0), radius: 10)
+                    .background(shape.fill(fill.opacity(0.96)))
+                    .overlay(shape.stroke(T.ink.opacity(strong ? 0.38 : 0.2), lineWidth: 1.5))
+                    .overlay(SkinShape(radius: max(4, radius - 4)).stroke(T.ink.opacity(strong ? 0.08 : 0), lineWidth: 1).padding(4))
+                    .overlay { if strong { Rivets() } }
+                    .background(shape.fill(Color.black.opacity(strong ? 0.35 : 0)).offset(x: 0, y: 4))
             } else {
                 self
                     .background(shape.fill(fill))
@@ -158,20 +187,23 @@ struct ChunkyButtonStyle: ButtonStyle {
             .offset(y: c.isPressed ? drop : 0)
     }
 
+    /// Hog: glossy bakelite pill buttons, like a 1950s control console.
     private func hog(_ c: Configuration) -> some View {
-        let color: Color = kind == .feed ? T.accent : T.goblin
-        let filled = kind != .plain
-        let shape = Chamfer(cut: small ? 5 : 8)
+        let fill: Color = kind == .feed ? T.accent : kind == .primary ? T.goblin : T.paper
+        let fg: Color = kind == .feed ? Color(hex: 0xfff6e0) : kind == .primary ? T.onGoblin : T.ink
+        let drop: CGFloat = small ? 2 : 3
         return c.label
-            .font(.system(size: small ? 11 : 13, weight: .semibold, design: .monospaced))
+            .font(hud(small ? 11 : 13))
             .textCase(.uppercase)
-            .tracking(small ? 0.6 : 1.1)
-            .foregroundStyle(filled ? T.onGoblin : color)
-            .padding(.horizontal, small ? 9 : 14)
-            .padding(.vertical, small ? 3 : 7)
-            .background(shape.fill(filled ? color.opacity(c.isPressed ? 0.75 : 1) : color.opacity(c.isPressed ? 0.25 : 0.08)))
-            .overlay(shape.stroke(color, lineWidth: 1.2))
-            .shadow(color: color.opacity(filled ? 0.45 : 0.2), radius: c.isPressed ? 2 : 7)
+            .tracking(small ? 0.6 : 1.2)
+            .foregroundStyle(fg)
+            .padding(.horizontal, small ? 10 : 16)
+            .padding(.vertical, small ? 4 : 8)
+            .background(Capsule().fill(fill))
+            .overlay(Capsule().fill(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center)).padding(2))
+            .overlay(Capsule().stroke(T.ink.opacity(kind == .plain ? 0.45 : 0.25), lineWidth: 1.5))
+            .background(Capsule().fill(Color.black.opacity(0.45)).offset(y: c.isPressed ? 0 : drop))
+            .offset(y: c.isPressed ? drop : 0)
     }
 }
 
@@ -187,13 +219,13 @@ struct ChipButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let hog = Skin.current.isHog
         return configuration.label
-            .font(hog ? mono(11.5) : .system(size: 12))
-            .foregroundStyle(configuration.isPressed ? T.ink : (hog ? T.goblin.opacity(0.8) : T.muted))
+            .font(.system(size: 12, weight: hog ? .medium : .regular))
+            .foregroundStyle(configuration.isPressed ? T.ink : (hog ? T.ink.opacity(0.7) : T.muted))
             .padding(.horizontal, 10).padding(.vertical, 4)
             .overlay(
                 Group {
                     if hog {
-                        Chamfer(cut: 5).stroke(T.goblin.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        Capsule().stroke(T.ink.opacity(0.35), style: StrokeStyle(lineWidth: 1.2, dash: [2, 3]))
                     } else {
                         Capsule().strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).foregroundStyle(T.muted)
                     }
@@ -224,24 +256,21 @@ struct Note: View {
         text.font(.system(size: 12.5)).foregroundStyle(T.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(SkinShape(radius: 10).fill(Skin.current.isHog ? T.goblin.opacity(0.06) : T.bg))
-            .overlay(alignment: .leading) {
-                if Skin.current.isHog { Rectangle().fill(T.goblin.opacity(0.6)).frame(width: 2) }
-            }
+            .background(SkinShape(radius: 10).fill(Skin.current.isHog ? T.goblin.opacity(0.08) : T.bg))
     }
 }
 
 // MARK: - Background
 
-/// Window background: flat paper for the goblin, a quiet twinkling starfield for the hog.
+/// Window background: flat paper for the goblin; a 1950s night sky with a ringed planet for the hog.
 struct SkinBackground: View {
     var body: some View {
         if Skin.current.isHog {
             ZStack {
                 T.bg
-                RadialGradient(colors: [T.goblin.opacity(0.07), .clear], center: .topLeading, startRadius: 0, endRadius: 900)
-                RadialGradient(colors: [T.accent.opacity(0.06), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 800)
+                LinearGradient(colors: [T.goblin.opacity(0.10), .clear, T.accent.opacity(0.06)], startPoint: .top, endPoint: .bottom)
                 Starfield()
+                RingedPlanet()
             }
         } else {
             T.bg
@@ -250,10 +279,12 @@ struct SkinBackground: View {
 }
 
 struct Starfield: View {
-    private struct Star { let x, y, r, phase: Double }
+    private struct Star { let x, y, r, phase: Double; let sparkle: Bool }
     private static let stars: [Star] = {
         var g = SeededRandom(seed: 42)
-        return (0..<170).map { _ in Star(x: g.next(), y: g.next(), r: 0.4 + g.next() * 1.2, phase: g.next() * 6.28) }
+        return (0..<130).map { i in
+            Star(x: g.next(), y: g.next(), r: 0.4 + g.next() * 1.1, phase: g.next() * 6.28, sparkle: i % 13 == 0)
+        }
     }()
 
     var body: some View {
@@ -262,10 +293,53 @@ struct Starfield: View {
             Canvas { ctx, size in
                 for s in Starfield.stars {
                     let a = 0.25 + 0.55 * (0.5 + 0.5 * sin(t * 0.8 + s.phase))
-                    let rect = CGRect(x: s.x * size.width, y: s.y * size.height, width: s.r * 2, height: s.r * 2)
-                    ctx.fill(Path(ellipseIn: rect), with: .color(T.ink.opacity(a * 0.7)))
+                    let c = CGPoint(x: s.x * size.width, y: s.y * size.height)
+                    if s.sparkle {
+                        // A four-point atomic-age twinkle.
+                        let L = 5 + 3 * a
+                        var p = Path()
+                        p.move(to: CGPoint(x: c.x, y: c.y - L))
+                        p.addQuadCurve(to: CGPoint(x: c.x + L, y: c.y), control: c)
+                        p.addQuadCurve(to: CGPoint(x: c.x, y: c.y + L), control: c)
+                        p.addQuadCurve(to: CGPoint(x: c.x - L, y: c.y), control: c)
+                        p.addQuadCurve(to: CGPoint(x: c.x, y: c.y - L), control: c)
+                        ctx.fill(p, with: .color(T.warn.opacity(0.35 + a * 0.4)))
+                    } else {
+                        let rect = CGRect(x: c.x, y: c.y, width: s.r * 2, height: s.r * 2)
+                        ctx.fill(Path(ellipseIn: rect), with: .color(T.ink.opacity(a * 0.6)))
+                    }
                 }
             }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// A Saturn-ish planet peeking over the header, drawn with plain shapes.
+struct RingedPlanet: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let c = CGPoint(x: size.width - 360, y: 96)
+            let r: CGFloat = 40
+            func ring(front: Bool) {
+                var g = ctx
+                g.translateBy(x: c.x, y: c.y)
+                g.rotate(by: .degrees(-16))
+                let ell = Path(ellipseIn: CGRect(x: -r * 1.9, y: -r * 0.42, width: r * 3.8, height: r * 0.84))
+                g.clip(to: Path(CGRect(x: -r * 2, y: front ? 0 : -r, width: r * 4, height: r)))
+                g.stroke(ell, with: .color(T.warn.opacity(0.55)), lineWidth: 4)
+                g.stroke(ell.applying(CGAffineTransform(scaleX: 0.86, y: 0.8)), with: .color(T.warn.opacity(0.25)), lineWidth: 2)
+            }
+            ring(front: false)
+            let body = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+            ctx.fill(body, with: .linearGradient(Gradient(colors: [T.goblin.opacity(0.75), T.goblinDk.opacity(0.35)]),
+                                                 startPoint: CGPoint(x: c.x - r, y: c.y - r), endPoint: CGPoint(x: c.x + r, y: c.y + r)))
+            var bands = ctx
+            bands.clip(to: body)
+            for dy in stride(from: -r, through: r, by: 14) {
+                bands.fill(Path(CGRect(x: c.x - r, y: c.y + dy, width: r * 2, height: 4)), with: .color(.white.opacity(0.08)))
+            }
+            ring(front: true)
         }
         .allowsHitTesting(false)
     }

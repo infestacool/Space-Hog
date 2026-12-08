@@ -136,7 +136,7 @@ struct DiskGoblinApp: App {
 extension Skin {
     var themeName: String {
         switch self {
-        case .spaceHog: return "Space Hog (sci-fi)"
+        case .spaceHog: return "Space Hog (1950s sci-fi)"
         case .goblin: return "Disk Goblin (classic)"
         }
     }
@@ -155,7 +155,7 @@ struct SettingsView: View {
             }
             .pickerStyle(.radioGroup)
             Text(skin == Skin.spaceHog.rawValue
-                 ? "Neon salvage-ship HUD. The default."
+                 ? "Atomic-age rocket console, ray gun included. The default."
                  : "The original hungry goblin, cozy and green.")
                 .font(.caption).foregroundStyle(.secondary)
                 .padding(.bottom, 8)

@@ -72,12 +72,12 @@ private struct StepRow<Action: View>: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             if Skin.current.isHog {
-                Text(String(format: "%02d", number))
-                    .font(mono(15).weight(.bold)).foregroundStyle(T.goblin)
-                    .frame(width: 38, height: 34)
-                    .background(Chamfer(cut: 6).fill(T.goblin.opacity(0.12)))
-                    .overlay(Chamfer(cut: 6).stroke(T.goblin, lineWidth: 1))
-                    .shadow(color: T.goblin.opacity(0.5), radius: 6)
+                Text("\(number)")
+                    .font(poster(22)).foregroundStyle(T.onGoblin)
+                    .frame(width: 38, height: 38)
+                    .background(Circle().fill(T.goblin))
+                    .overlay(Circle().stroke(T.ink.opacity(0.5), lineWidth: 2).padding(3))
+                    .background(Circle().fill(Color.black.opacity(0.45)).offset(x: 2, y: 3))
             } else {
                 Text("\(number)")
                     .font(fun(18, .bold)).foregroundStyle(T.onGoblin)

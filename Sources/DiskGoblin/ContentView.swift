@@ -47,12 +47,12 @@ struct ToastView: View {
     var body: some View {
         let hog = Skin.current.isHog
         Text(text)
-            .font(hog ? mono(13) : fun(14, .medium))
+            .font(hog ? typewriter(14, bold: true) : fun(14, .medium))
             .foregroundStyle(hog ? T.ink : T.paper)
             .padding(.horizontal, 18).padding(.vertical, 10)
             .background(SkinShape(radius: 14).fill(hog ? T.paper : T.ink))
-            .overlay { if hog { Chamfer(cut: 8).stroke(T.goblin, lineWidth: 1.2) } }
-            .shadow(color: hog ? T.goblin.opacity(0.35) : .clear, radius: 10)
+            .overlay { if hog { SkinShape(radius: 14).stroke(T.ink.opacity(0.4), lineWidth: 1.5) } }
+            .retroShadow(3)
     }
 }
 
@@ -68,8 +68,8 @@ struct HeaderView: View {
     var body: some View {
         HStack(alignment: .center, spacing: 18) {
             BrandMark(size: 92, munching: m.isScanning)
-                .shadow(color: Skin.current.isHog ? T.goblin.opacity(0.35) : .black.opacity(0.25),
-                        radius: Skin.current.isHog ? 12 : 0, x: 0, y: Skin.current.isHog ? 0 : 4)
+                .shadow(color: .black.opacity(Skin.current.isHog ? 0.5 : 0.25),
+                        radius: 0, x: Skin.current.isHog ? 3 : 0, y: 4)
                 .offset(y: bounce ? -12 : 0)
                 .rotationEffect(.degrees(bounce ? 6 : 0))
                 .onTapGesture { m.poke() }
@@ -83,11 +83,11 @@ struct HeaderView: View {
                 AppearanceButton(appearance: $appearance)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(S.bellyLabel)
-                        .font(Skin.current.isHog ? mono(10).weight(.semibold) : .system(size: 11))
+                        .font(Skin.current.isHog ? hud(10.5) : .system(size: 11))
                         .tracking(Skin.current.isHog ? 1.5 : 0)
                         .foregroundStyle(T.muted)
-                    Text(fmt(m.freed)).font(fun(26, .bold)).foregroundStyle(T.accent)
-                        .shadow(color: Skin.current.isHog ? T.accent.opacity(0.5) : .clear, radius: 8)
+                    Text(fmt(m.freed)).font(Skin.current.isHog ? poster(30) : fun(26, .bold)).foregroundStyle(T.accent)
+                        .retroShadow()
                     Text(m.eaten == 0 ? S.bellyNone : S.bellyCount(m.eaten))
                         .font(.system(size: 11)).foregroundStyle(T.muted)
                 }
@@ -106,13 +106,16 @@ struct HeaderView: View {
 struct TitleView: View {
     var body: some View {
         if Skin.current.isHog {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                (Text(S.titleA).foregroundColor(T.ink) + Text(S.titleB).foregroundColor(T.accent))
-                    .font(.system(size: 27, weight: .black).width(.expanded))
-                    .tracking(3)
-                    .shadow(color: T.goblin.opacity(0.35), radius: 8)
+            HStack(alignment: .lastTextBaseline, spacing: 14) {
+                (Text(S.titleA).foregroundColor(T.ink)
+                 + Text(S.titleB).foregroundColor(T.accent))
+                    .font(poster(44))
+                    .tracking(1.5)
+                    .shadow(color: .black.opacity(0.55), radius: 0, x: 3, y: 3)
+                    .rotationEffect(.degrees(-2), anchor: .leading)
                 if let sub = S.subtitle {
-                    Text(sub).font(mono(10).weight(.medium)).tracking(2).foregroundStyle(T.goblin.opacity(0.75))
+                    Text(sub).font(hud(11)).tracking(2.2).foregroundStyle(T.warn)
+                        .padding(.bottom, 6)
                 }
             }
         } else {
@@ -168,29 +171,33 @@ struct SpeechBubble: View {
     }
 }
 
-/// Hog: a ship's-computer comms line that types itself out.
+/// Hog: the robot's teletype, with a blinking "on air" lamp.
 struct CommsPanel: View {
     let text: String
     private let shownState = State(initialValue: 0)
     private var shown: Int { shownState.wrappedValue }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             if let speaker = S.speaker {
-                Text(speaker).font(mono(9.5).weight(.bold)).tracking(1.5).foregroundStyle(T.goblin)
+                HStack(spacing: 6) {
+                    TimelineView(.periodic(from: .now, by: 0.6)) { tl in
+                        let on = Int(tl.date.timeIntervalSinceReferenceDate / 0.6) % 2 == 0
+                        Circle().fill(T.accent.opacity(on ? 1 : 0.3)).frame(width: 7, height: 7)
+                    }
+                    Text(speaker).font(hud(10)).tracking(1.8).foregroundStyle(T.goblin)
+                }
             }
             ZStack(alignment: .topLeading) {
                 Text(text).opacity(0)   // reserves the final size, so nothing jumps while typing
-                Text(String(text.prefix(shown))) + Text(shown < text.count ? "▌" : "").foregroundColor(T.goblin)
+                Text(String(text.prefix(shown))) + Text(shown < text.count ? "▌" : "").foregroundColor(T.accent)
             }
-            .font(.system(size: 14, weight: .medium, design: .monospaced))
+            .font(typewriter(15))
             .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: 600, alignment: .leading)
-        .padding(.horizontal, 14).padding(.vertical, 9)
-        .background(Chamfer(cut: 9).fill(T.paper.opacity(0.9)))
-        .overlay(Chamfer(cut: 9).stroke(T.goblin.opacity(0.5), lineWidth: 1.2))
-        .overlay(alignment: .leading) { Rectangle().fill(T.goblin).frame(width: 3).padding(.vertical, 9) }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .skinPanel(radius: 12, strong: false)
         .task(id: text) {
             shownState.wrappedValue = 0
             let n = text.count
@@ -199,7 +206,7 @@ struct CommsPanel: View {
             while i < n && !Task.isCancelled {
                 i = min(n, i + step)
                 shownState.wrappedValue = i
-                try? await Task.sleep(nanoseconds: 12_000_000)
+                try? await Task.sleep(nanoseconds: 14_000_000)
             }
         }
     }
@@ -215,21 +222,21 @@ struct GaugeView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .firstTextBaseline) {
                         if let label = S.gaugeLabel {
-                            Text(label).font(mono(10).weight(.bold)).tracking(1.8).foregroundStyle(T.goblin)
+                            Text(label).font(hud(11)).tracking(2).foregroundStyle(T.warn)
                         }
                         Text(tierFor(v.fraction * 100)).font(fun(Skin.current.isHog ? 15 : 18))
                         Spacer()
                         (Text(fmt(v.used)).bold() + Text(S.usedOf + fmt(v.total) + " · ") + Text(fmt(v.free)).bold() + Text(S.freeWord))
-                            .font(Skin.current.isHog ? mono(12) : .system(size: 13))
+                            .font(Skin.current.isHog ? fun(13, .medium) : .system(size: 13))
                     }
                     Group {
                         if Skin.current.isHog {
-                            SegmentBar(fraction: v.fraction, hot: v.fraction > 0.85)
+                            AtomicGauge(fraction: v.fraction)
                         } else {
                             StripeBar(fraction: v.fraction, hot: v.fraction > 0.85)
                         }
                     }
-                    .frame(height: Skin.current.isHog ? 16 : 20)
+                    .frame(height: Skin.current.isHog ? 30 : 20)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
             }
@@ -265,29 +272,38 @@ struct StripeBar: View {
     }
 }
 
-/// Hog: a segmented hull-capacity meter that shifts cyan → amber → red as it fills.
-struct SegmentBar: View {
+/// Hog: a glass tube gauge with tick marks, like a dial on a rocket console.
+/// Turquoise when there's room, mustard as it fills, rocket red near the top.
+struct AtomicGauge: View {
     let fraction: Double
-    let hot: Bool
     var body: some View {
         Canvas { ctx, size in
-            let gap: CGFloat = 3
-            let n = max(10, Int(size.width / 14))
-            let w = (size.width - gap * CGFloat(n - 1)) / CGFloat(n)
-            let lit = Int((fraction * Double(n)).rounded())
-            for i in 0..<n {
-                let rect = CGRect(x: CGFloat(i) * (w + gap), y: 0, width: w, height: size.height)
-                let pos = Double(i) / Double(n)
-                let color: Color = pos > 0.88 ? T.danger : pos > 0.75 ? T.warn : T.goblin
-                let path = Chamfer(cut: 3).path(in: rect)
-                if i < lit {
-                    ctx.fill(path, with: .color(color.opacity(0.9)))
-                } else {
-                    ctx.fill(path, with: .color(T.line.opacity(0.6)))
-                }
+            let tubeH: CGFloat = 16
+            let tube = CGRect(x: 1, y: 1, width: size.width - 2, height: tubeH)
+            let shape = Path(roundedRect: tube, cornerRadius: tubeH / 2)
+            ctx.fill(shape, with: .color(Color.black.opacity(0.35)))
+            var c = ctx
+            c.clip(to: shape)
+            let w = tube.width * fraction
+            c.clip(to: Path(CGRect(x: tube.minX, y: 0, width: w, height: size.height)))
+            c.fill(shape, with: .linearGradient(Gradient(stops: [
+                .init(color: T.goblin, location: 0), .init(color: T.goblin, location: 0.55),
+                .init(color: T.warn, location: 0.78), .init(color: T.danger, location: 0.95)]),
+                startPoint: CGPoint(x: tube.minX, y: 0), endPoint: CGPoint(x: tube.maxX, y: 0)))
+            // glass highlight
+            ctx.fill(Path(roundedRect: CGRect(x: tube.minX + 8, y: tube.minY + 3, width: tube.width - 16, height: 3.5), cornerRadius: 2),
+                     with: .color(.white.opacity(0.22)))
+            ctx.stroke(shape, with: .color(T.ink.opacity(0.45)), lineWidth: 1.5)
+            // ticks
+            for i in 0...20 {
+                let x = tube.minX + tubeH / 2 + (tube.width - tubeH) * CGFloat(i) / 20
+                let major = i % 5 == 0
+                var t = Path()
+                t.move(to: CGPoint(x: x, y: tube.maxY + 3))
+                t.addLine(to: CGPoint(x: x, y: tube.maxY + (major ? 11 : 6)))
+                ctx.stroke(t, with: .color(T.ink.opacity(major ? 0.55 : 0.3)), lineWidth: major ? 1.5 : 1)
             }
         }
-        .shadow(color: (hot ? T.warn : T.goblin).opacity(0.35), radius: 6)
     }
 }
 
@@ -334,8 +350,9 @@ struct IdleView: View {
         Card {
             VStack(spacing: 14) {
                 Text(error == nil ? S.idleTitle : S.errorTitle)
-                    .font(Skin.current.isHog ? .system(size: 26, weight: .black).width(.expanded) : fun(28, .bold))
-                    .tracking(Skin.current.isHog ? 3 : 0)
+                    .font(Skin.current.isHog ? poster(40) : fun(28, .bold))
+                    .tracking(Skin.current.isHog ? 1.5 : 0)
+                    .retroShadow(3)
                 Text(error ?? S.idleBody)
                     .font(.system(size: 14)).foregroundStyle(T.muted)
                     .multilineTextAlignment(.center).frame(maxWidth: 480)
@@ -358,26 +375,36 @@ struct ScanningView: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
         Card {
-            ZStack {
-                if Skin.current.isHog { WarpField().clipShape(SkinShape(radius: 16)) }
-                VStack(spacing: 8) {
-                    if !Skin.current.isHog { FallingCrumbs().frame(height: 60) }
-                    if Skin.current.isHog {
-                        Text("SCANNING").font(mono(12).weight(.bold)).tracking(4).foregroundStyle(T.goblin)
+            Group {
+                if Skin.current.isHog {
+                    HStack(spacing: 40) {
+                        RadarScope().frame(width: 230, height: 230)
+                        VStack(alignment: .leading, spacing: 8) { readout(align: .leading) }
+                            .frame(maxWidth: 520, alignment: .leading)
                     }
-                    Text(fmt(m.progress.bytes)).font(fun(44, .bold)).monospacedDigit()
-                        .shadow(color: Skin.current.isHog ? T.goblin.opacity(0.5) : .clear, radius: 10)
-                    Text(S.scanningLine(m.progress.files, m.progress.dirs, Int(Date().timeIntervalSince(m.progress.started))))
-                        .font(.system(size: 14)).foregroundStyle(T.muted)
-                    Text(shortPath(m.progress.current))
-                        .font(mono(11)).foregroundStyle(T.muted)
-                        .lineLimit(1).truncationMode(.middle).frame(maxWidth: 760)
+                } else {
+                    VStack(spacing: 8) {
+                        FallingCrumbs().frame(height: 60)
+                        readout(align: .center)
+                    }
                 }
-                .padding(.horizontal, 30).padding(.vertical, 20)
-                .background(Skin.current.isHog ? AnyView(Chamfer(cut: 10).fill(T.paper.opacity(0.75))) : AnyView(Color.clear))
             }
+            .padding(.horizontal, 30).padding(.vertical, 20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    @ViewBuilder private func readout(align: HorizontalAlignment) -> some View {
+        if Skin.current.isHog {
+            Text("SCANNING…").font(hud(13)).tracking(4).foregroundStyle(T.warn)
+        }
+        Text(fmt(m.progress.bytes)).font(Skin.current.isHog ? poster(56) : fun(44, .bold)).monospacedDigit()
+            .retroShadow(3)
+        Text(S.scanningLine(m.progress.files, m.progress.dirs, Int(Date().timeIntervalSince(m.progress.started))))
+            .font(.system(size: 14)).foregroundStyle(T.muted)
+        Text(shortPath(m.progress.current))
+            .font(mono(11)).foregroundStyle(T.muted)
+            .lineLimit(1).truncationMode(.middle).frame(maxWidth: 760, alignment: align == .leading ? .leading : .center)
     }
 }
 
@@ -399,30 +426,54 @@ struct FallingCrumbs: View {
     }
 }
 
-/// Hog: stars streaking outward, like jumping to warp while the scan runs.
-struct WarpField: View {
-    private struct Streak { let angle, offset, speed: Double }
-    private static let streaks: [Streak] = {
+/// Hog: a round radar scope with a sweeping beam and blips that light up as it passes.
+struct RadarScope: View {
+    private static let blips: [(a: Double, r: Double)] = {
         var g = SeededRandom(seed: 7)
-        return (0..<160).map { _ in Streak(angle: g.next() * 2 * .pi, offset: g.next(), speed: 0.25 + g.next() * 0.5) }
+        return (0..<14).map { _ in (g.next() * 2 * .pi, 0.2 + g.next() * 0.75) }
     }()
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
+                let R = min(size.width, size.height) / 2 - 4
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                let maxR = hypot(size.width, size.height) / 2
-                for (i, s) in WarpField.streaks.enumerated() {
-                    let p = (t * s.speed + s.offset).truncatingRemainder(dividingBy: 1)
-                    let r = p * p * maxR
-                    let len = 6 + p * 40
-                    var path = Path()
-                    path.move(to: CGPoint(x: c.x + cos(s.angle) * r, y: c.y + sin(s.angle) * r))
-                    path.addLine(to: CGPoint(x: c.x + cos(s.angle) * (r + len), y: c.y + sin(s.angle) * (r + len)))
-                    let color = i % 5 == 0 ? T.accent : T.goblin
-                    ctx.stroke(path, with: .color(color.opacity(0.15 + p * 0.7)), lineWidth: 0.8 + p * 1.4)
+                let disc = Path(ellipseIn: CGRect(x: c.x - R, y: c.y - R, width: 2 * R, height: 2 * R))
+                ctx.fill(disc, with: .radialGradient(Gradient(colors: [T.goblin.opacity(0.22), Color.black.opacity(0.35)]),
+                                                     center: c, startRadius: 0, endRadius: R))
+                for f in [0.33, 0.66] {
+                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - R * f, y: c.y - R * f, width: 2 * R * f, height: 2 * R * f)),
+                               with: .color(T.goblin.opacity(0.35)), lineWidth: 1)
                 }
+                var cross = Path()
+                cross.move(to: CGPoint(x: c.x - R, y: c.y)); cross.addLine(to: CGPoint(x: c.x + R, y: c.y))
+                cross.move(to: CGPoint(x: c.x, y: c.y - R)); cross.addLine(to: CGPoint(x: c.x, y: c.y + R))
+                ctx.stroke(cross, with: .color(T.goblin.opacity(0.3)), lineWidth: 1)
+
+                let sweep = (t * 1.6).truncatingRemainder(dividingBy: 2 * .pi)
+                var g = ctx
+                g.clip(to: disc)
+                for i in 0..<28 {
+                    let a0 = sweep - Double(i) * 0.03
+                    var w = Path()
+                    w.move(to: c)
+                    w.addArc(center: c, radius: R, startAngle: .radians(a0 - 0.03), endAngle: .radians(a0), clockwise: false)
+                    w.closeSubpath()
+                    g.fill(w, with: .color(T.goblin.opacity(0.5 * (1 - Double(i) / 28))))
+                }
+                for b in RadarScope.blips {
+                    var d = (sweep - b.a).truncatingRemainder(dividingBy: 2 * .pi)
+                    if d < 0 { d += 2 * .pi }
+                    let glow = max(0, 1 - d / 2.5)
+                    guard glow > 0 else { continue }
+                    let p = CGPoint(x: c.x + cos(b.a) * R * b.r, y: c.y + sin(b.a) * R * b.r)
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - 3.5, y: p.y - 3.5, width: 7, height: 7)),
+                             with: .color(T.warn.opacity(glow)))
+                }
+                ctx.stroke(disc, with: .color(T.ink.opacity(0.5)), lineWidth: 3)
+                ctx.stroke(Path(ellipseIn: CGRect(x: c.x - R - 4, y: c.y - R - 4, width: 2 * R + 8, height: 2 * R + 8)),
+                           with: .color(T.ink.opacity(0.2)), lineWidth: 1.5)
             }
         }
         .allowsHitTesting(false)
@@ -469,7 +520,7 @@ struct ResultsView: View {
 
     private var hogLayout: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 4) {
+            HStack(spacing: 10) {
                 ForEach(AppModel.Tab.allCases) { tab in
                     HogTabButton(tab: tab, on: m.tab == tab, badge: tab == .suspects ? m.suspects.count : nil) { m.tab = tab }
                 }
@@ -519,26 +570,21 @@ struct HogTabButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 5) {
-                HStack(spacing: 6) {
-                    Text(tab.title).font(.system(size: 12.5, weight: .semibold, design: .monospaced))
-                        .textCase(.uppercase).tracking(1.4)
-                    if let badge {
-                        Text("\(badge)").font(mono(10.5).weight(.bold))
-                            .foregroundStyle(T.onGoblin)
-                            .padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(Chamfer(cut: 3).fill(T.accent))
-                    }
+            HStack(spacing: 7) {
+                Text(tab.title).font(hud(13)).textCase(.uppercase).tracking(1.4)
+                if let badge {
+                    Text("\(badge)").font(hud(11))
+                        .foregroundStyle(Color(hex: 0xfff6e0))
+                        .frame(minWidth: 20, minHeight: 20)
+                        .background(Circle().fill(T.accent))
                 }
-                .foregroundStyle(on ? T.goblin : T.muted)
-                Rectangle()
-                    .fill(on ? T.goblin : Color.clear)
-                    .frame(height: 2)
-                    .shadow(color: on ? T.goblin : .clear, radius: 6)
             }
-            .padding(.horizontal, 12).padding(.top, 6)
-            .background(Chamfer(cut: 6).fill(on ? T.goblin.opacity(0.08) : Color.clear))
-            .contentShape(Rectangle())
+            .foregroundStyle(on ? T.onGoblin : T.ink.opacity(0.75))
+            .padding(.horizontal, 16).padding(.vertical, 7)
+            .background(Capsule().fill(on ? T.goblin : Color.clear))
+            .overlay(Capsule().stroke(T.ink.opacity(on ? 0.3 : 0.18), lineWidth: 1.5))
+            .background(Capsule().fill(Color.black.opacity(on ? 0.45 : 0)).offset(y: 3))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -554,7 +600,7 @@ struct FeedSheet: View {
             BrandMark(size: 64, munching: true)
             Text(S.feedTitle).font(fun(Skin.current.isHog ? 19 : 22, .bold))
             Text(fmt(item.size)).font(fun(40, .bold)).foregroundStyle(T.accent)
-                .shadow(color: Skin.current.isHog ? T.accent.opacity(0.5) : .clear, radius: 10)
+                .retroShadow(3)
             Text(shortPath(item.path ?? "")).font(mono(11)).foregroundStyle(T.muted)
                 .multilineTextAlignment(.center).lineLimit(3)
             Text(verdict(item)).font(fun(14, .medium)).multilineTextAlignment(.center)

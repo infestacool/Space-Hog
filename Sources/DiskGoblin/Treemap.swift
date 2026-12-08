@@ -62,7 +62,7 @@ func squarify(_ items: [Item], in bounds: CGRect) -> [(Item, CGRect)] {
 }
 
 private let goblinHues: [Double] = [140, 35, 265, 195, 345, 55, 95, 310, 15, 225]
-private let hogHues: [Double] = [190, 300, 265, 165, 330, 45, 210, 280, 140, 20]
+private let hogHues: [Double] = [174, 10, 42, 205, 345, 150, 24, 262, 92, 190]
 
 func layoutTiles(_ root: Item, size: CGSize) -> [Tile] {
     var tiles: [Tile] = []
@@ -133,11 +133,10 @@ struct TreemapView: View {
                     }
                 }
         }
-        .background(Skin.current.isHog ? Color.black.opacity(0.5) : T.line)
+        .background(Skin.current.isHog ? Color(hex: 0x0c1626) : T.line)
         .clipShape(SkinShape(radius: 12))
-        .overlay(SkinShape(radius: 12).stroke(Skin.current.isHog ? T.goblin.opacity(0.55) : T.ink,
-                                              lineWidth: Skin.current.isHog ? 1 : 2))
-        .shadow(color: Skin.current.isHog ? T.goblin.opacity(0.18) : .clear, radius: 10)
+        .overlay(SkinShape(radius: 12).stroke(Skin.current.isHog ? T.ink.opacity(0.45) : T.ink,
+                                              lineWidth: Skin.current.isHog ? 1.5 : 2))
     }
 
     private func hit(_ tiles: [Tile], _ p: CGPoint) -> Tile? {
@@ -147,9 +146,9 @@ struct TreemapView: View {
     private func fill(_ t: Tile) -> Color {
         let dark = scheme == .dark
         if Skin.current.isHog {
-            var bri = dark ? 0.30 : 0.80
-            if t.depth == 1 { bri += t.item.isDir ? 0.05 : 0.10 }
-            return Color(hue: t.hue, saturation: dark ? 0.78 : 0.42, brightness: min(bri, 0.95))
+            var bri = dark ? 0.50 : 0.86
+            if t.depth == 1 { bri += t.item.isDir ? 0.05 : 0.09 }
+            return Color(hue: t.hue, saturation: dark ? 0.52 : 0.36, brightness: min(bri, 0.96))
         }
         var bri = dark ? 0.50 : 0.84
         if t.depth == 1 { bri += t.item.isDir ? 0.06 : 0.11 }
@@ -181,10 +180,9 @@ struct TreemapView: View {
                 ctx.fill(Path(CGRect(x: r.minX, y: r.minY, width: r.width, height: 18)), with: .color(.black.opacity(0.14)))
             }
             if Skin.current.isHog && !t.item.isCrumbs {
-                let neon = Color(hue: t.hue, saturation: 0.7, brightness: 1)
-                ctx.stroke(Path(r.insetBy(dx: 0.5, dy: 0.5)),
-                           with: .color(neon.opacity(t.depth == 1 ? (scheme == .dark ? 0.35 : 0.5) : 0.85)),
-                           lineWidth: t.depth == 1 ? 0.75 : 1)
+                // Printed-poster look: crisp dark separations between tiles.
+                ctx.stroke(Path(r), with: .color(Color(hex: 0x0c1626).opacity(t.depth == 1 ? 0.35 : 0.8)),
+                           lineWidth: t.depth == 1 ? 1 : 2)
             } else {
                 ctx.stroke(path, with: t.depth == 1 ? .color(.black.opacity(0.2)) : border, lineWidth: 1)
             }
@@ -228,7 +226,7 @@ private struct TooltipView: View {
         .foregroundStyle(Skin.current.isHog ? T.ink : T.paper)
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(SkinShape(radius: 8).fill(Skin.current.isHog ? T.paper.opacity(0.96) : T.ink))
-        .overlay(Skin.current.isHog ? AnyView(Chamfer(cut: 6).stroke(T.goblin.opacity(0.8), lineWidth: 1)) : AnyView(EmptyView()))
+        .overlay(Skin.current.isHog ? AnyView(SkinShape(radius: 8).stroke(T.ink.opacity(0.4), lineWidth: 1.2)) : AnyView(EmptyView()))
         .frame(maxWidth: 420, alignment: .leading)
     }
 }

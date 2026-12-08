@@ -31,7 +31,7 @@ struct CrumbBar: View {
                         if i > 0 { Text(hog ? "/" : "›").foregroundStyle(T.muted) }
                         let last = i == m.crumbs.count - 1
                         Button { if let p = c.path { m.navigate(to: p) } } label: {
-                            Text(c.name).font(hog ? mono(12.5).weight(.medium) : fun(13, .medium))
+                            Text(c.name).font(hog ? .system(size: 13, weight: .semibold) : fun(13, .medium))
                                 .foregroundStyle(last ? T.onGoblin : T.ink)
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(SkinShape(radius: 8).fill(last ? T.goblin : (hog ? T.goblin.opacity(0.1) : T.line)))
@@ -56,7 +56,7 @@ struct Inspector: View {
                 Text("\(kindEmoji(it.name, isDir: it.isDir)) \(it.name)")
                     .font(fun(Skin.current.isHog ? 16 : 18, .bold)).lineLimit(3)
                 Text(fmt(it.size)).font(fun(34, .bold)).foregroundStyle(T.accent)
-                    .shadow(color: Skin.current.isHog ? T.accent.opacity(0.45) : .clear, radius: 8)
+                    .retroShadow()
                 Text(shortPath(it.path ?? "")).font(mono(10.5)).foregroundStyle(T.muted)
                     .lineLimit(4).textSelection(.enabled)
                 if it.isDir { Text("\(it.nfiles.formatted()) files inside").font(.system(size: 13)) }
@@ -84,7 +84,7 @@ struct Inspector: View {
         .overlay(
             Group {
                 if Skin.current.isHog {
-                    Chamfer(cut: 10).stroke(T.goblin.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    SkinShape(radius: 12).stroke(T.ink.opacity(0.25), style: StrokeStyle(lineWidth: 1.5, dash: [2, 4]))
                 } else {
                     RoundedRectangle(cornerRadius: 12).strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [6, 4])).foregroundStyle(T.line)
                 }
@@ -119,7 +119,7 @@ struct ItemRow: View {
                         SkinShape(radius: 3).fill(T.line)
                         SkinShape(radius: 3).fill(T.accent)
                             .frame(width: max(3, g.size.width * frac))
-                            .shadow(color: Skin.current.isHog ? T.accent.opacity(0.6) : .clear, radius: 4)
+
                     }
                 }
                 .frame(width: 120, height: 6)
@@ -207,11 +207,10 @@ struct SafetyBadge: View {
     var body: some View {
         let color = T.safety(safety)
         if Skin.current.isHog {
-            Text(safety.label).font(mono(10).weight(.bold)).tracking(1.2).foregroundStyle(color)
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(Chamfer(cut: 4).fill(color.opacity(0.12)))
-                .overlay(Chamfer(cut: 4).stroke(color, lineWidth: 1))
-                .shadow(color: color.opacity(0.4), radius: 5)
+            Text(safety.label).font(hud(10.5)).tracking(1.4).foregroundStyle(T.bg)
+                .padding(.horizontal, 10).padding(.vertical, 3)
+                .background(Capsule().fill(color))
+                .background(Capsule().fill(Color.black.opacity(0.4)).offset(x: 2, y: 2))
         } else {
             Text(safety.label).font(fun(11.5, .semibold)).foregroundStyle(.white)
                 .padding(.horizontal, 9).padding(.vertical, 2)
