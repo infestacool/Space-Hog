@@ -6,8 +6,7 @@ import AppKit
 
 @MainActor
 func renderIcon(to path: String) -> Bool {
-    let skin = argValue("--skin").flatMap(Skin.init(rawValue:)) ?? .spaceHog
-    let renderer = ImageRenderer(content: AppIconArt(skin: skin))
+    let renderer = ImageRenderer(content: AppIconArt())
     renderer.scale = 1
     guard let cg = renderer.cgImage,
           let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) else { return false }
@@ -31,7 +30,7 @@ func runSelfTest(_ dir: String, eat: String?) -> Bool {
         let twins = huntTwins(r.twinPool) { _, _ in }
         print("twins: " + twins.map { "\($0.paths.map(shortPath)) \(fmt($0.size))" }.joined(separator: "; "))
         print("guards:")
-        for p in [r.rootPath, goblinHome, H("Documents"), "/etc/hosts", H("Downloads") + "/../Documents",
+        for p in [r.rootPath, hogHome, H("Documents"), "/etc/hosts", H("Downloads") + "/../Documents",
                   H("Downloads", "nope.dmg"), H("Applications", "Fake.app", "Contents", "MacOS", "x")] {
             print("  \(shortPath(p)) → \(refusalReason(p, in: r) ?? "ALLOWED")")
         }
@@ -93,13 +92,6 @@ extension AppModel {
             tab = .map
             feed(victim); await wait(1.0); snap("7-feed-sheet")
             confirmFeed(); await wait(0.8); snap("8-after-feed")
-        }
-        if let other = argValue("--then-skin") {
-            // Exercise the live theme switch the Settings picker uses.
-            tab = .map
-            switchSkin(to: other, model: self)
-            await wait(1.2); snap("9-switched")
-            UserDefaults.standard.removeObject(forKey: "skin")
         }
         NSApp.terminate(nil)
     }

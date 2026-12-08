@@ -217,7 +217,7 @@ final class AppModel: ObservableObject {
         panel.allowsMultipleSelection = true
         panel.prompt = S.excludePrompt
         panel.message = S.excludeMessage
-        panel.directoryURL = URL(fileURLWithPath: goblinHome)
+        panel.directoryURL = URL(fileURLWithPath: hogHome)
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
             let p = realPath(url.path) ?? url.path

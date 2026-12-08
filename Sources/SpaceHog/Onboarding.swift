@@ -10,7 +10,7 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(S.obTitle).font(fun(Skin.current.isHog ? 24 : 28, .bold))
+                            Text(S.obTitle).font(fun(24, .bold))
                             Spacer()
                             Button(S.obSkip) { m.showOnboarding = false }
                                 .buttonStyle(.chunkySmall)
@@ -71,20 +71,12 @@ private struct StepRow<Action: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            if Skin.current.isHog {
-                Text("\(number)")
-                    .font(poster(22)).foregroundStyle(T.onGoblin)
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(T.goblin))
-                    .overlay(Circle().stroke(T.ink.opacity(0.5), lineWidth: 2).padding(3))
-                    .background(Circle().fill(Color.black.opacity(0.45)).offset(x: 2, y: 3))
-            } else {
-                Text("\(number)")
-                    .font(fun(18, .bold)).foregroundStyle(T.onGoblin)
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(T.goblin))
-                    .overlay(Circle().stroke(T.ink, lineWidth: 2))
-            }
+            Text("\(number)")
+                .font(poster(22)).foregroundStyle(T.onPrimary)
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(T.primary))
+                .overlay(Circle().stroke(T.ink.opacity(0.5), lineWidth: 2).padding(3))
+                .background(Circle().fill(Color.black.opacity(0.45)).offset(x: 2, y: 3))
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(fun(17, .semibold))
                 Text(detail).font(.system(size: 13)).foregroundStyle(T.muted)
@@ -94,7 +86,7 @@ private struct StepRow<Action: View>: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .skinPanel(fill: T.bg, radius: 14, strong: false)
+        .panel(fill: T.bg, radius: 14, strong: false)
     }
 }
 
@@ -116,7 +108,7 @@ private struct StatusRow: View {
             }
         }
         .padding(14)
-        .background(SkinShape(radius: 14).fill(m.hasFullDiskAccess ? T.goblin.opacity(0.18) : T.line.opacity(0.5)))
+        .background(PanelShape(radius: 14).fill(m.hasFullDiskAccess ? T.primary.opacity(0.18) : T.line.opacity(0.5)))
     }
 }
 
@@ -155,7 +147,7 @@ struct ExcludesSheet: View {
                 }
             }
             .padding(10)
-            .background(SkinShape(radius: 12).fill(T.bg))
+            .background(PanelShape(radius: 12).fill(T.bg))
             HStack {
                 Button(S.exAdd) { m.addExcludes() }.buttonStyle(.chunky)
                 Spacer()

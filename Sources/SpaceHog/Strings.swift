@@ -1,28 +1,9 @@
 import Foundation
 
-/// The app's two personalities. Space Hog (1950s sci-fi) is the default; Disk Goblin is the classic look.
-enum Skin: String, CaseIterable, Identifiable {
-    case spaceHog, goblin
+/// All of Space Hog's words.
+let S = Copy.spaceHog
 
-    var id: String { rawValue }
-
-    /// Set at launch and whenever the setting changes. Views read it through `S` and `T`.
-    static var current: Skin = Skin(rawValue: UserDefaults.standard.string(forKey: "skin") ?? "") ?? .spaceHog
-
-    var isHog: Bool { self == .spaceHog }
-
-    var copy: Copy {
-        switch self {
-        case .spaceHog: return .spaceHog
-        case .goblin: return .goblin
-        }
-    }
-}
-
-/// The current skin's words.
-var S: Copy { Skin.current.copy }
-
-/// Every user-facing string, per skin.
+/// Every user-facing string.
 struct Copy {
     // identity
     var appName: String
@@ -208,7 +189,7 @@ struct Copy {
 
 private func plural(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? one : many }
 
-// MARK: - Space Hog (1950s sci-fi, default)
+// MARK: - Space Hog (1950s sci-fi)
 
 extension Copy {
     static let spaceHog = Copy(
@@ -369,8 +350,8 @@ extension Copy {
         ob1Title: "Open the Full Disk Access settings",
         ob1Detail: "This jumps straight to System Settings → Privacy & Security → Full Disk Access. macOS may ask for your password or Touch ID to make changes.",
         ob1Button: "Open Full Disk Access settings",
-        ob2Title: "Switch on “Disk Goblin”",
-        ob2Detail: "Space Hog is listed by its app name, Disk Goblin. Flip its switch on. Not in the list? Click the + button under the list and choose Disk Goblin, or drag it in from the Finder window this button opens.",
+        ob2Title: "Switch on “Space Hog”",
+        ob2Detail: "Find Space Hog in the list and flip its switch on. Not in the list? Click the + button under the list and choose Space Hog, or drag it in from the Finder window this button opens.",
         ob2Button: "🔭 Show the app in Finder",
         ob2Warn: { "Heads up: you're running the copy at \($0). macOS grants clearance to that exact copy, so use the one in /Applications if that's the one you'll keep." },
         ob3Title: "Quit & relaunch",
@@ -394,193 +375,5 @@ extension Copy {
         menuExcludes: "Off-Limits Folders…",
         menuScanHome: "Scan Home Planet",
         menuScanFolder: "Scan a Planet…"
-    )
-}
-
-// MARK: - Disk Goblin (classic)
-
-extension Copy {
-    static let goblin = Copy(
-        appName: "Disk Goblin",
-        titleA: "Disk ",
-        titleB: "Goblin",
-        subtitle: nil,
-        pokeHelp: "Poke the goblin",
-        speaker: nil,
-
-        bellyLabel: "goblin belly",
-        bellyNone: "nothing eaten yet",
-        bellyCount: { "\($0) \(plural($0, "snack", "snacks")) → Trash" },
-        bellyHelp: "Things you've fed to the goblin this session (they're in the Trash)",
-
-        quipsScan: ["Munch munch munch…", "Ooh, crunchy folders.", "So many files. So little time.",
-                    "*sniff sniff* smells like node_modules.", "Don't mind me, just counting your bytes.",
-                    "Is that a 4 GB screen recording I smell?"],
-        quipsIdle: ["Feed me your caches.", "I accept .dmg files as tribute.", "What are we tossing today, boss?",
-                    "Big boxes on the map = big snacks.", "Your Downloads folder is a buffet.",
-                    "I've seen things. Old iPhone backups. Terrible things."],
-        quipsEat: ["NOM. Delicious.", "Crunchy! More please.", "Tastes like 2019.", "*burp* pardon me.",
-                   "That one had a nice cache-y aftertaste.", "Mmm, regenerable."],
-        quipsSpare: ["Fine. FINE. It lives.", "Mercy granted. This time.", "I wasn't hungry anyway. (I was.)"],
-        quipsBig: ["THAT is a snack.", "Oh my. Look at the size of that thing.", "I'd need a bigger mouth."],
-
-        gaugeLabel: nil,
-        tier: { pct in
-            switch pct {
-            case ..<40: return "🧘 Minimalist monk — barely anything here"
-            case ..<60: return "🧺 Tidy-ish — a respectable amount of stuff"
-            case ..<75: return "🐿️ Squirrel with a plan — stashing, but organized"
-            case ..<88: return "🐉 Dragon on a gold pile — it's getting crowded"
-            case ..<95: return "🚗🤡 Clown car — how is it all still fitting?"
-            default: return "🔥 Critical hoard — the goblin is genuinely worried"
-            }
-        },
-        usedOf: " used of ",
-        freeWord: " free",
-
-        scanPlaceholder: "folder to scan, e.g. ~ or ~/Code",
-        scanButton: "🔍 Sniff it out",
-        chooseButton: "📂 Choose…",
-        stopButton: "✋ Stop",
-        excludeButton: { $0 == 0 ? "🚫 Exclude…" : "🚫 \($0) excluded" },
-        excludeHelp: "Folders the goblin skips when sniffing",
-        homeChip: "~ home",
-
-        idleTitle: "Where should I sniff?",
-        idleBody: "Pick a folder and I'll map out every byte in it. Your home folder is where the good snacks usually are.",
-        idleHome: "🔍 Sniff my home folder",
-        idlePick: "📂 Pick a folder…",
-        idleFDA: "🔑 Set up Full Disk Access (recommended)",
-        errorTitle: "Hmm, that didn't work.",
-        scanningLine: { f, d, s in "\(f.formatted()) files munched across \(d.formatted()) folders · \(s)s" },
-
-        tabMap: "🗺️ Map",
-        tabHoard: "💰 Treasure Hoard",
-        tabSuspects: "🕵️ Suspects",
-        tabTwins: "👯 Evil Twins",
-
-        mapLegend: "Click a folder to dive in. Bigger box = more gigabytes. Striped = lots of tiny files lumped together. Right-click anything for more.",
-        folderNote: "You're looking inside this folder. Click a file to inspect it, or right-click a folder box to inspect the whole folder.",
-        showInFinder: "👀 Show in Finder",
-        feedButton: "🍴 Feed to goblin",
-        excludeFromScans: "🚫 Exclude from scans",
-        crumbsName: "…everything else",
-        tipCrumbs: "lots of small files & folders, lumped together",
-        tipDir: { "\($0.formatted()) files · click to dive in · right-click for more" },
-        tipFile: "click to inspect · right-click for more",
-        ctxInspect: { "Inspect “\($0)”" },
-        ctxOpen: "Open Folder",
-        ctxShow: "Show in Finder",
-        ctxExclude: "Exclude from Scans",
-        ctxFeed: "Feed to Goblin…",
-
-        rowShow: "👀 Show",
-        rowEat: "🍴 Eat",
-
-        hoardNote: "The biggest single files in the scan. Most disks are 80% a handful of these.",
-        hoardEmpty: "No treasure. Suspiciously clean.",
-
-        suspectsLead: "Known space hogs, sorted by size. ",
-        suspectsTail: " of it is marked 🟢 snackable.",
-        trashLead: " Your Trash is already holding ",
-        trashTail: " — empty it in Finder to actually get that back.",
-        locked: { "\n🔒 \($0) \(plural($0, "folder was", "folders were")) off-limits (macOS privacy). Turn on Full Disk Access (Goblin menu → Set Up Full Disk Access…) to sniff those too." },
-        suspectsEmpty: "No obvious suspects! Try the Treasure Hoard tab.",
-        feedAll: "🍴 Feed all",
-        cmdHint: "↑ The tidier way to do it — run this in Terminal yourself.",
-        showItems: { open, n in "\(open ? "▾ Hide" : "▸ Show") \(n) \(plural(n, "item", "items"))" },
-        safety: { s in
-            switch s {
-            case .safe: return "🟢 Snack"
-            case .think: return "🟡 Sniff first"
-            case .care: return "🔴 Precious?"
-            }
-        },
-
-        twinsNote: "Finds identical files over 20 MB by comparing their contents. APFS sometimes stores copies as space-sharing \"clones\", so eating one twin may free less than shown.",
-        twinsHunt: "👯 Hunt for evil twins",
-        twinsHunting: { c, t in "🔎 Comparing… \(c) / \(t) candidates" },
-        twinsNone: "No evil twins over 20 MB. Every file is a unique snowflake. ❄️",
-        twinsWastedLead: "Up to ",
-        twinsWastedTail: " spent on copies. The goblin won't let you eat the last copy.",
-        twinsHeader: { n, size in " — \(n) copies × \(size)" },
-        twinsStartMsg: "Squinting at files to see which ones look exactly alike…",
-        twinsFoundMsg: { n, wasted in "Found \(n) \(plural(n, "set", "sets")) of twins wasting about \(wasted). Keep one of each!" },
-        twinsNoneMsg: "No twins over 20 MB! Every file is a unique snowflake. ❄️",
-
-        feedTitle: "Feed this to the goblin?",
-        feedSub: "It goes to the Trash — you can still Put Back from Finder.",
-        feedNo: "No! Spare it",
-        feedYes: "🍴 Nom nom (to Trash)",
-        footer: "Nothing is permanently deleted. Eaten things go to your Trash (Put Back works). Empty the Trash to actually reclaim the space.",
-
-        doneMsg: { size, files, secs in "Done! \(size) in \(files.formatted()) files, sniffed in \(String(format: "%.1f", secs))s." },
-        skippedMsg: { " Skipped \($0) excluded \(plural($0, "folder", "folders"))." },
-        lockedMsg: { $0 == 1 ? " (1 folder was locked — macOS privacy rules.)" : " (\($0) folders were locked — macOS privacy rules.)" },
-        doneHint: " Check Suspects for easy snacks.",
-        failPrefix: "Ack! ",
-        refusedPrefix: "Blech, can't eat that: ",
-        moveFailed: "Couldn't move it: ",
-        ateTail: { size, putBack in " (\(size) → Trash\(putBack ? "" : "; no Put Back for this one"))" },
-        toastAte: { "🍴 \($0) is in the Trash" },
-        toastExcluded: { "🚫 \($0) hidden — skipped in future scans" },
-        toastCopied: "Copied! Paste it into Terminal.",
-        pickPrompt: "Sniff it",
-        pickMessage: "Which folder should the goblin sniff?",
-        excludePrompt: "Exclude",
-        excludeMessage: "Pick folders the goblin should never sniff.",
-
-        vCache: "🟢 A cache. Apps rebuild these. Snackable.",
-        vBuild: "🟢 Build junk. Regrows on demand.",
-        vInstaller: "🟢 An installer. Already installed? It's a souvenir now.",
-        vBackup: "🔴 A device backup. Check in Finder before tossing.",
-        vLibrary: "🔴 A whole media library! Manage it inside its app instead.",
-        vApp: "🟡 An app. Still use it? Otherwise, off it goes.",
-        vVideo: "🟡 Video — the heaviest kind of memory. Keep a copy elsewhere?",
-        vFossil: "🟡 Big and untouched for years. Fossil candidate.",
-        vUnsure: "🤔 The goblin has no strong opinion. You know this one better.",
-
-        rNothing: "there's nothing there to eat",
-        rGone: "it's already gone",
-        rSymlink: "that path looks funny (a symlink?) — the goblin refuses",
-        rProtected: "that's a load-bearing folder. The goblin won't eat it.",
-        rRoot: "can't eat the very thing you scanned, silly",
-        rOutside: "that's outside the scanned area",
-        rInTrash: "it's already in the Trash — empty the Trash in Finder",
-        rSecrets: "secrets live there. Absolutely not.",
-        rBundle: "that's inside an app/library bundle — removing bits can break it",
-        rTooHigh: "too close to the root of your disk",
-
-        obTitle: "First, give the goblin the keys 🔑",
-        obBody: "macOS hides some folders from apps (Mail, Messages, Safari, other apps' data and more) unless you turn on **Full Disk Access**. Without it, the goblin's map has holes and big hogs can hide. Disk Goblin only reads file sizes. It never uploads anything, and it only moves things to the Trash when you say so.",
-        obSkip: "Skip for now",
-        ob1Title: "Open the Full Disk Access settings",
-        ob1Detail: "This jumps straight to System Settings → Privacy & Security → Full Disk Access. macOS may ask for your password or Touch ID to make changes.",
-        ob1Button: "Open Full Disk Access settings",
-        ob2Title: "Switch on “Disk Goblin”",
-        ob2Detail: "Find Disk Goblin in the list and flip its switch on. Not in the list? Click the + button under the list and choose Disk Goblin, or drag it into the list from the Finder window this button opens.",
-        ob2Button: "👀 Show Disk Goblin in Finder",
-        ob2Warn: { "Heads up: you're running the copy at \($0). macOS gives the permission to that exact copy, so use the one in /Applications if that's the one you'll keep." },
-        ob3Title: "Quit & reopen",
-        ob3Detail: "macOS will offer to quit and reopen Disk Goblin. Say yes, or use this button. The new permission takes effect after the restart.",
-        ob3Button: "↻ Quit & Reopen Disk Goblin",
-        obOn: "✅ Full Disk Access is on. Nothing is hidden from the goblin now.",
-        obWaiting: "Waiting for Full Disk Access… this updates by itself once the switch is on (after the quit & reopen).",
-        obScan: "🔍 Sniff my home folder",
-        obComeBack: "You can come back to this any time from the Goblin menu → Set Up Full Disk Access…",
-
-        exTitle: "🚫 Excluded folders",
-        exBody: "The goblin steps right over these when it sniffs. Handy for backup drives, virtual machines, or anything you just don't want to see. You can also right-click any folder on the map and choose Exclude.",
-        exEmpty: "Nothing excluded yet.",
-        exAdd: "＋ Add folders…",
-        exApplies: "Changes apply on the next sniff.",
-        exRemove: "Remove",
-        done: "Done",
-
-        menuName: "Goblin",
-        menuFDA: "Set Up Full Disk Access…",
-        menuExcludes: "Excluded Folders…",
-        menuScanHome: "Sniff Home Folder",
-        menuScanFolder: "Sniff Folder…"
     )
 }

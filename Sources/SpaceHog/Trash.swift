@@ -2,14 +2,14 @@ import Foundation
 import AppKit
 
 private let protectedPaths: Set<String> = [
-    goblinHome, "/", H("Library"), H("Desktop"), H("Documents"), H("Downloads"), H("Pictures"),
+    hogHome, "/", H("Library"), H("Desktop"), H("Documents"), H("Downloads"), H("Pictures"),
     H("Movies"), H("Music"), H("Applications"), H("Public"), H("Library", "Caches"),
     H("Library", "Application Support"), H("Library", "Containers"), H("Library", "Group Containers"),
     H("Library", "Mobile Documents"), H("Library", "CloudStorage"), H(".Trash"), H(".ssh"),
     H(".gnupg"), H("Library", "Keychains"),
 ]
 
-/// Returns a reason the goblin refuses to eat `path`, or nil if it's allowed.
+/// Returns a reason Space Hog refuses to zap `path`, or nil if it's allowed.
 func refusalReason(_ path: String?, in scan: ScanResult) -> String? {
     guard let path, !path.isEmpty else { return S.rNothing }
     guard let real = realPath(path) else { return S.rGone }

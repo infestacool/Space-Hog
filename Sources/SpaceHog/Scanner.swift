@@ -3,16 +3,16 @@ import Darwin
 
 // MARK: - Paths
 
-/// The home folder the goblin considers "home". Overridable for testing.
-let goblinHome: String = {
-    let raw = ProcessInfo.processInfo.environment["DISK_GOBLIN_HOME"] ?? NSHomeDirectory()
+/// The home folder Space Hog considers "home". Overridable for testing.
+let hogHome: String = {
+    let raw = ProcessInfo.processInfo.environment["SPACE_HOG_HOME"] ?? NSHomeDirectory()
     return realPath(raw) ?? raw
 }()
 /// When a fake home is used, trashing goes to <fake home>/.Trash instead of the real Trash.
-let isTestHome = ProcessInfo.processInfo.environment["DISK_GOBLIN_HOME"] != nil
+let isTestHome = ProcessInfo.processInfo.environment["SPACE_HOG_HOME"] != nil
 
 func H(_ parts: String...) -> String {
-    parts.reduce(goblinHome) { $0 + "/" + $1 }
+    parts.reduce(hogHome) { $0 + "/" + $1 }
 }
 
 func realPath(_ p: String) -> String? {
@@ -23,14 +23,14 @@ func realPath(_ p: String) -> String? {
 
 func expandTilde(_ p: String) -> String {
     let t = p.trimmingCharacters(in: .whitespacesAndNewlines)
-    if t == "~" || t.isEmpty { return goblinHome }
-    if t.hasPrefix("~/") { return goblinHome + t.dropFirst(1) }
+    if t == "~" || t.isEmpty { return hogHome }
+    if t.hasPrefix("~/") { return hogHome + t.dropFirst(1) }
     return t
 }
 
 func shortPath(_ p: String) -> String {
-    if p == goblinHome { return "~" }
-    if p.hasPrefix(goblinHome + "/") { return "~" + p.dropFirst(goblinHome.count) }
+    if p == hogHome { return "~" }
+    if p.hasPrefix(hogHome + "/") { return "~" + p.dropFirst(hogHome.count) }
     return p
 }
 
@@ -146,7 +146,7 @@ struct ScanProgress {
     var started = Date()
 }
 
-struct GoblinError: LocalizedError {
+struct HogError: LocalizedError {
     let message: String
     init(_ m: String) { message = m }
     var errorDescription: String? { message }
@@ -199,7 +199,7 @@ final class Scanner {
     func run() throws -> ScanResult {
         var st = stat()
         guard lstat(rootPath, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR else {
-            throw GoblinError("I can't find a folder at \(shortPath(rootPath)).")
+            throw HogError("I can't find a folder at \(shortPath(rootPath)).")
         }
         let started = Date()
         lock.lock(); _progress = ScanProgress(started: started); lock.unlock()
@@ -207,7 +207,7 @@ final class Scanner {
         var argv: [UnsafeMutablePointer<CChar>?] = [strdup(rootPath), nil]
         defer { free(argv[0]) }
         guard let fts = fts_open(&argv, FTS_PHYSICAL | FTS_XDEV | FTS_NOCHDIR, nil) else {
-            throw GoblinError("Couldn't start sniffing \(shortPath(rootPath)).")
+            throw HogError("Couldn't start scanning \(shortPath(rootPath)).")
         }
         defer { fts_close(fts) }
 
@@ -242,7 +242,7 @@ final class Scanner {
 
         while let e = fts_read(fts) {
             tick += 1
-            if tick & 4095 == 0 && isCancelled { throw GoblinError("Scan cancelled.") }
+            if tick & 4095 == 0 && isCancelled { throw HogError("Scan cancelled.") }
             let info = Int32(e.pointee.fts_info)
             let level = Int(e.pointee.fts_level)
 
@@ -331,7 +331,7 @@ final class Scanner {
             }
         }
 
-        guard let r = result else { throw GoblinError("Nothing to sniff there.") }
+        guard let r = result else { throw HogError("Nothing to scan there.") }
         big.sort { $0.size > $1.size }
         if big.count > Scanner.bigFileCount { big.removeSubrange(Scanner.bigFileCount...) }
         r.bigFiles = big

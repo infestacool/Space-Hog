@@ -23,18 +23,17 @@ struct MapPane: View {
 struct CrumbBar: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
-        let hog = Skin.current.isHog
         HStack(spacing: 4) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     ForEach(Array(m.crumbs.enumerated()), id: \.element.id) { i, c in
-                        if i > 0 { Text(hog ? "/" : "›").foregroundStyle(T.muted) }
+                        if i > 0 { Text("/").foregroundStyle(T.muted) }
                         let last = i == m.crumbs.count - 1
                         Button { if let p = c.path { m.navigate(to: p) } } label: {
-                            Text(c.name).font(hog ? .system(size: 13, weight: .semibold) : fun(13, .medium))
-                                .foregroundStyle(last ? T.onGoblin : T.ink)
+                            Text(c.name).font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(last ? T.onPrimary : T.ink)
                                 .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(SkinShape(radius: 8).fill(last ? T.goblin : (hog ? T.goblin.opacity(0.1) : T.line)))
+                                .background(PanelShape(radius: 8).fill(last ? T.primary : T.primary.opacity(0.1)))
                         }
                         .buttonStyle(.plain)
                     }
@@ -54,7 +53,7 @@ struct Inspector: View {
         VStack(alignment: .leading, spacing: 6) {
             if let it {
                 Text("\(kindEmoji(it.name, isDir: it.isDir)) \(it.name)")
-                    .font(fun(Skin.current.isHog ? 16 : 18, .bold)).lineLimit(3)
+                    .font(fun(16, .bold)).lineLimit(3)
                 Text(fmt(it.size)).font(fun(34, .bold)).foregroundStyle(T.accent)
                     .retroShadow()
                 Text(shortPath(it.path ?? "")).font(mono(10.5)).foregroundStyle(T.muted)
@@ -75,7 +74,7 @@ struct Inspector: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(SkinShape(radius: 10).fill(Skin.current.isHog ? T.goblin.opacity(0.07) : T.bg))
+                    .background(PanelShape(radius: 10).fill(T.primary.opacity(0.07)))
                     .padding(.top, 8)
             }
         }
@@ -83,11 +82,7 @@ struct Inspector: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(
             Group {
-                if Skin.current.isHog {
-                    SkinShape(radius: 12).stroke(T.ink.opacity(0.25), style: StrokeStyle(lineWidth: 1.5, dash: [2, 4]))
-                } else {
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [6, 4])).foregroundStyle(T.line)
-                }
+                PanelShape(radius: 12).stroke(T.ink.opacity(0.25), style: StrokeStyle(lineWidth: 1.5, dash: [2, 4]))
             }
         )
     }
@@ -116,8 +111,8 @@ struct ItemRow: View {
                 GeometryReader { g in
                     let frac = CGFloat(Double(item.size) / Double(max(maxSize, 1)))
                     ZStack(alignment: .leading) {
-                        SkinShape(radius: 3).fill(T.line)
-                        SkinShape(radius: 3).fill(T.accent)
+                        PanelShape(radius: 3).fill(T.line)
+                        PanelShape(radius: 3).fill(T.accent)
                             .frame(width: max(3, g.size.width * frac))
 
                     }
@@ -134,7 +129,7 @@ struct ItemRow: View {
         .opacity(gone ? 0.35 : 1)
         .strikethrough(gone)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Skin.current.isHog ? T.goblin.opacity(0.12) : T.line).frame(height: 1)
+            Rectangle().fill(T.primary.opacity(0.12)).frame(height: 1)
         }
     }
 }
@@ -206,16 +201,10 @@ struct SafetyBadge: View {
     let safety: Safety
     var body: some View {
         let color = T.safety(safety)
-        if Skin.current.isHog {
-            Text(safety.label).font(hud(10.5)).tracking(1.4).foregroundStyle(T.bg)
-                .padding(.horizontal, 10).padding(.vertical, 3)
-                .background(Capsule().fill(color))
-                .background(Capsule().fill(Color.black.opacity(0.4)).offset(x: 2, y: 2))
-        } else {
-            Text(safety.label).font(fun(11.5, .semibold)).foregroundStyle(.white)
-                .padding(.horizontal, 9).padding(.vertical, 2)
-                .background(Capsule().fill(color))
-        }
+        Text(safety.label).font(hud(10.5)).tracking(1.4).foregroundStyle(T.bg)
+            .padding(.horizontal, 10).padding(.vertical, 3)
+            .background(Capsule().fill(color))
+            .background(Capsule().fill(Color.black.opacity(0.4)).offset(x: 2, y: 2))
     }
 }
 
@@ -229,7 +218,7 @@ struct SuspectCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 SafetyBadge(safety: s.safety)
-                Text(s.title).font(fun(Skin.current.isHog ? 16 : 18, .bold))
+                Text(s.title).font(fun(16, .bold))
                 Spacer()
                 Text(fmt(s.size)).font(fun(22, .bold))
                 if s.whole, let p = s.path {
@@ -244,19 +233,18 @@ struct SuspectCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let cmd = s.cmd {
-                let hog = Skin.current.isHog
                 HStack(spacing: 8) {
-                    Text("$").foregroundStyle((hog ? T.goblin : T.paper).opacity(0.7))
-                    Text(cmd).textSelection(.enabled).foregroundStyle(hog ? T.goblin : T.paper)
+                    Text("$").foregroundStyle(T.primary.opacity(0.7))
+                    Text(cmd).textSelection(.enabled).foregroundStyle(T.primary)
                     Spacer()
                     Button("copy") { m.copy(cmd) }
-                        .buttonStyle(.plain).foregroundStyle(hog ? T.goblin : T.paper)
+                        .buttonStyle(.plain).foregroundStyle(T.primary)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .overlay(SkinShape(radius: 6).stroke((hog ? T.goblin : T.paper).opacity(0.7), lineWidth: 1))
+                        .overlay(PanelShape(radius: 6).stroke(T.primary.opacity(0.7), lineWidth: 1))
                 }
                 .font(mono(12))
                 .padding(.horizontal, 10).padding(.vertical, 6)
-                .background(SkinShape(radius: 10).fill(hog ? Color.black.opacity(0.45) : T.ink))
+                .background(PanelShape(radius: 10).fill(Color.black.opacity(0.45)))
                 Text(S.cmdHint).font(.system(size: 11)).foregroundStyle(T.muted)
             }
             if !s.items.isEmpty {
@@ -275,9 +263,9 @@ struct SuspectCard: View {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .skinPanel(fill: Skin.current.isHog ? T.bg : T.bg, radius: 14, strong: !Skin.current.isHog)
+        .panel(fill: T.bg, radius: 14, strong: false)
         .overlay(alignment: .leading) {
-            if Skin.current.isHog { Rectangle().fill(T.safety(s.safety)).frame(width: 3).padding(.vertical, 10) }
+            Rectangle().fill(T.safety(s.safety)).frame(width: 3).padding(.vertical, 10)
         }
     }
 }
@@ -324,7 +312,7 @@ struct TwinGroupCard: View {
     var body: some View {
         let alive = g.paths.filter { !m.eatenPaths.contains($0) }.count
         VStack(alignment: .leading, spacing: 4) {
-            (Text("\(Skin.current.isHog ? "◐◑" : "👯") \((g.paths[0] as NSString).lastPathComponent)").bold()
+            (Text("\("◐◑") \((g.paths[0] as NSString).lastPathComponent)").bold()
              + Text(S.twinsHeader(g.paths.count, fmt(g.size))).foregroundColor(T.muted))
                 .font(fun(15))
             ForEach(g.paths, id: \.self) { p in
@@ -332,6 +320,6 @@ struct TwinGroupCard: View {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
-        .skinPanel(fill: T.bg, radius: 14, strong: !Skin.current.isHog)
+        .panel(fill: T.bg, radius: 14, strong: false)
     }
 }

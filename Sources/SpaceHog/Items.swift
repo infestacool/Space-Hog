@@ -85,7 +85,7 @@ func kindEmoji(_ name: String, isDir: Bool) -> String {
     return kinds.first { $0.0.contains(ext) }?.1 ?? "📄"
 }
 
-// MARK: - Personality (words live in Skin.swift)
+// MARK: - Personality (words live in Strings.swift)
 
 enum Quips {
     static func pick(_ a: [String]) -> String { a.randomElement() ?? "" }

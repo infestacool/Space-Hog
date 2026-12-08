@@ -61,13 +61,11 @@ func squarify(_ items: [Item], in bounds: CGRect) -> [(Item, CGRect)] {
     return out
 }
 
-private let goblinHues: [Double] = [140, 35, 265, 195, 345, 55, 95, 310, 15, 225]
-private let hogHues: [Double] = [174, 10, 42, 205, 345, 150, 24, 262, 92, 190]
+private let hues: [Double] = [174, 10, 42, 205, 345, 150, 24, 262, 92, 190]
 
 func layoutTiles(_ root: Item, size: CGSize) -> [Tile] {
     var tiles: [Tile] = []
     for (i, (it, r)) in squarify(root.children, in: CGRect(origin: .zero, size: size)).enumerated() {
-        let hues = Skin.current.isHog ? hogHues : goblinHues
         let hue = hues[i % hues.count] / 360
         let header = it.isDir && !it.children.isEmpty && r.width > 70 && r.height > 46
         tiles.append(Tile(item: it, rect: r, hue: hue, depth: 0, header: header))
@@ -133,10 +131,10 @@ struct TreemapView: View {
                     }
                 }
         }
-        .background(Skin.current.isHog ? Color(hex: 0x0c1626) : T.line)
-        .clipShape(SkinShape(radius: 12))
-        .overlay(SkinShape(radius: 12).stroke(Skin.current.isHog ? T.ink.opacity(0.45) : T.ink,
-                                              lineWidth: Skin.current.isHog ? 1.5 : 2))
+        .background(Color(hex: 0x0c1626))
+        .clipShape(PanelShape(radius: 12))
+        .overlay(PanelShape(radius: 12).stroke(T.ink.opacity(0.45),
+                                              lineWidth: 1.5))
     }
 
     private func hit(_ tiles: [Tile], _ p: CGPoint) -> Tile? {
@@ -145,14 +143,9 @@ struct TreemapView: View {
 
     private func fill(_ t: Tile) -> Color {
         let dark = scheme == .dark
-        if Skin.current.isHog {
-            var bri = dark ? 0.50 : 0.86
-            if t.depth == 1 { bri += t.item.isDir ? 0.05 : 0.09 }
-            return Color(hue: t.hue, saturation: dark ? 0.52 : 0.36, brightness: min(bri, 0.96))
-        }
-        var bri = dark ? 0.50 : 0.84
-        if t.depth == 1 { bri += t.item.isDir ? 0.06 : 0.11 }
-        return Color(hue: t.hue, saturation: dark ? 0.48 : 0.40, brightness: min(bri, 0.97))
+        var bri = dark ? 0.50 : 0.86
+        if t.depth == 1 { bri += t.item.isDir ? 0.05 : 0.09 }
+        return Color(hue: t.hue, saturation: dark ? 0.52 : 0.36, brightness: min(bri, 0.96))
     }
 
     private func draw(_ tiles: [Tile], in ctx: inout GraphicsContext) {
@@ -179,7 +172,7 @@ struct TreemapView: View {
             if t.header {
                 ctx.fill(Path(CGRect(x: r.minX, y: r.minY, width: r.width, height: 18)), with: .color(.black.opacity(0.14)))
             }
-            if Skin.current.isHog && !t.item.isCrumbs {
+            if !t.item.isCrumbs {
                 // Printed-poster look: crisp dark separations between tiles.
                 ctx.stroke(Path(r), with: .color(Color(hex: 0x0c1626).opacity(t.depth == 1 ? 0.35 : 0.8)),
                            lineWidth: t.depth == 1 ? 1 : 2)
@@ -223,10 +216,10 @@ private struct TooltipView: View {
                 Text(S.tipFile).font(.system(size: 11))
             }
         }
-        .foregroundStyle(Skin.current.isHog ? T.ink : T.paper)
+        .foregroundStyle(T.ink)
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(SkinShape(radius: 8).fill(Skin.current.isHog ? T.paper.opacity(0.96) : T.ink))
-        .overlay(Skin.current.isHog ? AnyView(SkinShape(radius: 8).stroke(T.ink.opacity(0.4), lineWidth: 1.2)) : AnyView(EmptyView()))
+        .background(PanelShape(radius: 8).fill(T.paper.opacity(0.96)))
+        .overlay(PanelShape(radius: 8).stroke(T.ink.opacity(0.4), lineWidth: 1.2))
         .frame(maxWidth: 420, alignment: .leading)
     }
 }

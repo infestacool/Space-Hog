@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "DiskGoblin",
+    name: "SpaceHog",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "DiskGoblin",
-            path: "Sources/DiskGoblin"
+            name: "SpaceHog",
+            path: "Sources/SpaceHog"
         )
     ]
 )

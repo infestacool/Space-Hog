@@ -24,15 +24,6 @@ struct Palette {
     let bg, paper, ink, muted, line, primary, primaryDk, accent, warn, danger, tileInk, onPrimary: Color
     let safe, think, care: Color
 
-    static let goblin = Palette(
-        bg: Color(light: 0xf4eedd, dark: 0x16180f), paper: Color(light: 0xfffaf0, dark: 0x21241a),
-        ink: Color(light: 0x2a2822, dark: 0xece8da), muted: Color(light: 0x6f6a5c, dark: 0xa39f8f),
-        line: Color(light: 0xe3d9bf, dark: 0x353a2a), primary: Color(light: 0x6aa84f, dark: 0x86c96a),
-        primaryDk: Color(light: 0x3f7a2b, dark: 0x5f9c47), accent: Color(light: 0x7c4ddf, dark: 0xa78bfa),
-        warn: Color(hex: 0xe0a526), danger: Color(hex: 0xd9534f), tileInk: Color(light: 0x1f1d18, dark: 0xf4f1e6),
-        onPrimary: Color(hex: 0x10200a),
-        safe: Color(hex: 0x3f9b4a), think: Color(hex: 0xc9921c), care: Color(hex: 0xc94f4f))
-
     /// 1950s atomic-age: midnight sky, cream type, turquoise, rocket red, mustard.
     static let spaceHog = Palette(
         bg: Color(light: 0xf1e6cc, dark: 0x0c1626), paper: Color(light: 0xfbf5e6, dark: 0x14243b),
@@ -45,21 +36,21 @@ struct Palette {
         care: Color(light: 0xd63a22, dark: 0xff6a45))
 }
 
-/// Theme tokens for the current skin.
+/// Theme tokens.
 enum T {
-    static var p: Palette { Skin.current.isHog ? .spaceHog : .goblin }
+    static let p = Palette.spaceHog
     static var bg: Color { p.bg }
     static var paper: Color { p.paper }
     static var ink: Color { p.ink }
     static var muted: Color { p.muted }
     static var line: Color { p.line }
-    static var goblin: Color { p.primary }      // primary accent
-    static var goblinDk: Color { p.primaryDk }
+    static var primary: Color { p.primary }
+    static var primaryDk: Color { p.primaryDk }
     static var accent: Color { p.accent }
     static var warn: Color { p.warn }
     static var danger: Color { p.danger }
     static var tileInk: Color { p.tileInk }
-    static var onGoblin: Color { p.onPrimary }
+    static var onPrimary: Color { p.onPrimary }
 
     static func safety(_ s: Safety) -> Color {
         switch s {
@@ -70,14 +61,13 @@ enum T {
     }
 }
 
-/// Display font: rounded for the goblin, space-age Futura for the hog.
+/// Display font: space-age Futura.
 func fun(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
-    guard Skin.current.isHog else { return .system(size: size, weight: weight, design: .rounded) }
     let heavy = weight == .bold || weight == .heavy || weight == .black
     return .custom(heavy ? "Futura-Bold" : "Futura-Medium", size: size)
 }
 
-/// Small all-caps labels (hog): bold Futura.
+/// Small all-caps labels: bold Futura.
 func hud(_ size: CGFloat) -> Font { .custom("Futura-Bold", size: size) }
 
 /// B-movie poster headline.
@@ -94,7 +84,7 @@ func mono(_ size: CGFloat = 11) -> Font {
 
 // MARK: - Shapes
 
-/// Soft, generously rounded "bakelite" corners for the hog.
+/// Soft, generously rounded "bakelite" corners.
 struct Retro: Shape {
     var cut: CGFloat
     func path(in r: CGRect) -> Path {
@@ -102,16 +92,16 @@ struct Retro: Shape {
     }
 }
 
-/// Rounded for the goblin, extra-round continuous corners for the hog.
-struct SkinShape: Shape {
+/// Extra-round continuous corners used for every panel.
+struct PanelShape: Shape {
     var radius: CGFloat
     func path(in r: CGRect) -> Path {
-        Skin.current.isHog ? RoundedRectangle(cornerRadius: min(radius * 1.25, r.height / 2), style: .continuous).path(in: r)
-                           : RoundedRectangle(cornerRadius: radius).path(in: r)
+        RoundedRectangle(cornerRadius: min(radius * 1.25, r.height / 2), style: .continuous).path(in: r)
+                          
     }
 }
 
-/// Four little rivets in the corners of a hog panel.
+/// Four little rivets in the corners of a panel.
 struct Rivets: View {
     var inset: CGFloat = 9
     var body: some View {
@@ -128,29 +118,23 @@ struct Rivets: View {
 }
 
 extension View {
-    /// Hog: a hard, printed-poster drop shadow instead of a neon glow. Goblin: nothing.
+    /// A hard, printed-poster drop shadow.
     func retroShadow(_ d: CGFloat = 2) -> some View {
-        shadow(color: Skin.current.isHog ? .black.opacity(0.45) : .clear, radius: 0, x: d, y: d)
+        shadow(color: .black.opacity(0.45), radius: 0, x: d, y: d)
     }
 }
 
 extension View {
-    /// A themed container: cartoon outline (goblin) or glowing HUD frame (hog).
-    func skinPanel(fill: Color = T.paper, radius: CGFloat = 16, strong: Bool = true) -> some View {
-        let shape = SkinShape(radius: radius)
+    /// A riveted console panel with a hard drop shadow.
+    func panel(fill: Color = T.paper, radius: CGFloat = 16, strong: Bool = true) -> some View {
+        let shape = PanelShape(radius: radius)
         return Group {
-            if Skin.current.isHog {
-                self
-                    .background(shape.fill(fill.opacity(0.96)))
-                    .overlay(shape.stroke(T.ink.opacity(strong ? 0.38 : 0.2), lineWidth: 1.5))
-                    .overlay(SkinShape(radius: max(4, radius - 4)).stroke(T.ink.opacity(strong ? 0.08 : 0), lineWidth: 1).padding(4))
-                    .overlay { if strong { Rivets() } }
-                    .background(shape.fill(Color.black.opacity(strong ? 0.35 : 0)).offset(x: 0, y: 4))
-            } else {
-                self
-                    .background(shape.fill(fill))
-                    .overlay(shape.stroke(strong ? T.ink : T.line, lineWidth: 2))
-            }
+            self
+                .background(shape.fill(fill.opacity(0.96)))
+                .overlay(shape.stroke(T.ink.opacity(strong ? 0.38 : 0.2), lineWidth: 1.5))
+                .overlay(PanelShape(radius: max(4, radius - 4)).stroke(T.ink.opacity(strong ? 0.08 : 0), lineWidth: 1).padding(4))
+                .overlay { if strong { Rivets() } }
+                .background(shape.fill(Color.black.opacity(strong ? 0.35 : 0)).offset(x: 0, y: 4))
         }
     }
 }
@@ -165,32 +149,16 @@ struct ChunkyButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         Group {
-            if Skin.current.isHog { hog(configuration) } else { goblin(configuration) }
+            hog(configuration)
         }
         .opacity(enabled ? 1 : 0.4)
         .contentShape(Rectangle())
     }
 
-    private func goblin(_ c: Configuration) -> some View {
-        let r: CGFloat = small ? 8 : 11
-        let drop: CGFloat = small ? 2 : 3
-        let fill: Color = kind == .primary ? T.goblin : kind == .feed ? T.accent : T.paper
-        let fg: Color = kind == .primary ? T.onGoblin : kind == .feed ? .white : T.ink
-        return c.label
-            .font(fun(small ? 12 : 14, .medium))
-            .foregroundStyle(fg)
-            .padding(.horizontal, small ? 9 : 14)
-            .padding(.vertical, small ? 3 : 7)
-            .background(RoundedRectangle(cornerRadius: r).fill(fill))
-            .overlay(RoundedRectangle(cornerRadius: r).stroke(T.ink, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: r).fill(T.ink).offset(y: c.isPressed ? 0 : drop))
-            .offset(y: c.isPressed ? drop : 0)
-    }
-
-    /// Hog: glossy bakelite pill buttons, like a 1950s control console.
+    /// Glossy bakelite pill buttons, like a 1950s control console.
     private func hog(_ c: Configuration) -> some View {
-        let fill: Color = kind == .feed ? T.accent : kind == .primary ? T.goblin : T.paper
-        let fg: Color = kind == .feed ? Color(hex: 0xfff6e0) : kind == .primary ? T.onGoblin : T.ink
+        let fill: Color = kind == .feed ? T.accent : kind == .primary ? T.primary : T.paper
+        let fg: Color = kind == .feed ? Color(hex: 0xfff6e0) : kind == .primary ? T.onPrimary : T.ink
         let drop: CGFloat = small ? 2 : 3
         return c.label
             .font(hud(small ? 11 : 13))
@@ -217,18 +185,13 @@ extension ButtonStyle where Self == ChunkyButtonStyle {
 
 struct ChipButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        let hog = Skin.current.isHog
         return configuration.label
-            .font(.system(size: 12, weight: hog ? .medium : .regular))
-            .foregroundStyle(configuration.isPressed ? T.ink : (hog ? T.ink.opacity(0.7) : T.muted))
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(configuration.isPressed ? T.ink : (T.ink.opacity(0.7)))
             .padding(.horizontal, 10).padding(.vertical, 4)
             .overlay(
                 Group {
-                    if hog {
-                        Capsule().stroke(T.ink.opacity(0.35), style: StrokeStyle(lineWidth: 1.2, dash: [2, 3]))
-                    } else {
-                        Capsule().strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).foregroundStyle(T.muted)
-                    }
+                    Capsule().stroke(T.ink.opacity(0.35), style: StrokeStyle(lineWidth: 1.2, dash: [2, 3]))
                 }
             )
             .contentShape(Rectangle())
@@ -243,8 +206,8 @@ struct Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         content
-            .skinPanel(fill: fill, radius: radius)
-            .shadow(color: .black.opacity(Skin.current.isHog ? 0 : 0.18), radius: 0, x: 0, y: 2)
+            .panel(fill: fill, radius: radius)
+            .shadow(color: .black.opacity(0), radius: 0, x: 0, y: 2)
     }
 }
 
@@ -256,24 +219,20 @@ struct Note: View {
         text.font(.system(size: 12.5)).foregroundStyle(T.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(SkinShape(radius: 10).fill(Skin.current.isHog ? T.goblin.opacity(0.08) : T.bg))
+            .background(PanelShape(radius: 10).fill(T.primary.opacity(0.08)))
     }
 }
 
 // MARK: - Background
 
-/// Window background: flat paper for the goblin; a 1950s night sky with a ringed planet for the hog.
-struct SkinBackground: View {
+/// Window background: a 1950s night sky with a ringed planet.
+struct SpaceBackground: View {
     var body: some View {
-        if Skin.current.isHog {
-            ZStack {
-                T.bg
-                LinearGradient(colors: [T.goblin.opacity(0.10), .clear, T.accent.opacity(0.06)], startPoint: .top, endPoint: .bottom)
-                Starfield()
-                RingedPlanet()
-            }
-        } else {
+        ZStack {
             T.bg
+            LinearGradient(colors: [T.primary.opacity(0.10), .clear, T.accent.opacity(0.06)], startPoint: .top, endPoint: .bottom)
+            Starfield()
+            RingedPlanet()
         }
     }
 }
@@ -332,7 +291,7 @@ struct RingedPlanet: View {
             }
             ring(front: false)
             let body = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-            ctx.fill(body, with: .linearGradient(Gradient(colors: [T.goblin.opacity(0.75), T.goblinDk.opacity(0.35)]),
+            ctx.fill(body, with: .linearGradient(Gradient(colors: [T.primary.opacity(0.75), T.primaryDk.opacity(0.35)]),
                                                  startPoint: CGPoint(x: c.x - r, y: c.y - r), endPoint: CGPoint(x: c.x + r, y: c.y + r)))
             var bands = ctx
             bands.clip(to: body)
