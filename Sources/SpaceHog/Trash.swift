@@ -71,6 +71,10 @@ struct VolumeInfo {
     var fraction: Double { total > 0 ? Double(used) / Double(total) : 0 }
 
     static func current() -> VolumeInfo? {
+        // Dev hook for screenshots: `--demo-disk USED,TOTAL` in GB shows made-up numbers.
+        if let demo = argValue("--demo-disk")?.split(separator: ",").compactMap({ Int64($0) }), demo.count == 2 {
+            return VolumeInfo(total: demo[1] * 1_000_000_000, free: (demo[1] - demo[0]) * 1_000_000_000)
+        }
         let path = FileManager.default.fileExists(atPath: "/System/Volumes/Data") ? "/System/Volumes/Data" : "/"
         let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey,
                                          .volumeAvailableCapacityKey]

@@ -95,6 +95,7 @@ struct TreemapView: View {
             Canvas { ctx, _ in draw(tiles, in: &ctx) }
                 .contentShape(Rectangle())
                 .onContinuousHover(coordinateSpace: .local) { phase in
+                    guard !m.isAutomation else { return }   // keep screenshots free of stray tooltips
                     switch phase {
                     case .active(let p):
                         pointState.wrappedValue = p

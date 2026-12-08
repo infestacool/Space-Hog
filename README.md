@@ -2,7 +2,11 @@
 
 # Space Hog!
 
+<p align="center"><img src="docs/screenshot.png" width="900" alt="Space Hog showing a star chart (treemap) of a home folder, with a movie file selected and ready to zap"></p>
+
 **The disk cleaner from beyond!** A native macOS app (SwiftUI) with a 1950s atomic-age sci-fi look. Robo-Hog charts where all your gigabytes went, finds the space menaces, and zaps the junk with a ray gun (into the Trash, where Put Back still works). Dark mode by default.
+
+📖 Guides, troubleshooting and FAQ live in the [wiki](https://github.com/infestacool/Space-Hog/wiki).
 
 ## Download
 
@@ -72,5 +76,7 @@ SPACE_HOG_HOME=/tmp/fakehome $BIN --selftest /tmp/fakehome --exclude "~/VM Backu
 SPACE_HOG_HOME=/tmp/fakehome $BIN --snapshot-dir /tmp/shots --scan "~" --onboarding --eat   # screenshot every screen
 $BIN --render-icon icon.png                                      # render the app icon
 ```
+
+Add `--demo-disk 612,1000` to show made-up disk numbers (used,total in GB) in screenshots.
 
 When `SPACE_HOG_HOME` is set, zapped items go to `<fake home>/.Trash` instead of your real Trash.
