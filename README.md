@@ -10,9 +10,9 @@
 
 ## Download
 
-1. Grab **Space-Hog-x.y.z.zip** from the [latest release](https://github.com/infestacool/Space-Hog/releases/latest). It's a universal app that runs on Apple Silicon and Intel Macs with macOS 14 or later.
-2. Unzip it and drag **Space Hog** into your **Applications** folder.
-3. **First launch:** the app isn't notarized by Apple, so macOS will say it "can't check it for malicious software". Right-click Space Hog → **Open** → **Open**. On recent macOS versions you may instead need to go to System Settings → Privacy & Security, scroll down, and click **Open Anyway**.
+1. Grab **Space-Hog-x.y.z.dmg** from the [latest release](https://github.com/infestacool/Space-Hog/releases/latest). It's a universal app that runs on Apple Silicon and Intel Macs with macOS 14 or later.
+2. Open the DMG and drag **Space Hog** onto **Applications**.
+3. Open it. Space Hog is signed and notarized by Apple, so it opens like any other downloaded app. (A zip of the same app is on the release page too.)
 4. Space Hog walks you through turning on **Full Disk Access** so nothing can hide from the scanner.
 
 Upgrading from Disk Goblin (1.x)? Space Hog picks up your excluded folders and appearance setting automatically. You can delete the old Disk Goblin app, and you'll need to switch on Full Disk Access again for Space Hog.
@@ -24,11 +24,11 @@ You need macOS 14+ and the Xcode Command Line Tools (`xcode-select --install`). 
 ```bash
 git clone https://github.com/infestacool/Space-Hog.git
 cd Space-Hog
-scripts/build-app.sh             # builds dist/Space Hog.app (universal) + dist/Space-Hog-<version>.zip
+scripts/build-app.sh             # builds dist/Space Hog.app (universal) + .zip + .dmg
 open "dist/Space Hog.app"
 ```
 
-`scripts/build-app.sh --install` also copies it to `/Applications`.
+`scripts/build-app.sh --install` also copies it to `/Applications`. Maintainers: `--notarize` notarizes and staples the app and DMG (see [Building from Source](https://github.com/infestacool/Space-Hog/wiki/Building-from-Source)).
 
 ## What it does
 
@@ -64,7 +64,7 @@ The **Hog-O-Meter** shows how full your disk is, from "light as a satellite" to 
 ```
 Sources/SpaceHog/     SwiftUI app: scanner (fts), menaces, twins, treemap, UI
 Support/Info.plist    app bundle metadata
-scripts/build-app.sh  build + icon + ad-hoc sign → dist/Space Hog.app
+scripts/build-app.sh  build + icon + sign (+ notarize) → dist/Space Hog.app, .zip, .dmg
 ```
 
 ### Developer hooks
