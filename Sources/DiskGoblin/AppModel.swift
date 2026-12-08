@@ -10,10 +10,10 @@ final class AppModel: ObservableObject {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .map: return "🗺️ Map"
-            case .hoard: return "💰 Treasure Hoard"
-            case .suspects: return "🕵️ Suspects"
-            case .twins: return "👯 Evil Twins"
+            case .map: return S.tabMap
+            case .hoard: return S.tabHoard
+            case .suspects: return S.tabSuspects
+            case .twins: return S.tabTwins
             }
         }
     }
@@ -26,7 +26,7 @@ final class AppModel: ObservableObject {
     @Published var currentItem: Item?
     @Published var crumbs: [Item] = []
     @Published var selected: Item?
-    @Published var quip = Quips.pick(Quips.idle)
+    @Published var quip = Quips.pick(S.quipsIdle)
     @Published var freed: Int64 = 0
     @Published var eaten = 0
     @Published var eatenPaths: Set<String> = []
@@ -80,7 +80,7 @@ final class AppModel: ObservableObject {
         progress = ScanProgress()
         selected = nil
         twins = .idle
-        say(Quips.pick(Quips.scan))
+        say(Quips.pick(S.quipsScan))
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -99,7 +99,7 @@ final class AppModel: ObservableObject {
     private func tick() {
         guard let s = scanner, isScanning else { return }
         progress = s.progress
-        if Int.random(in: 0..<25) == 0 { say(Quips.pick(Quips.scan)) }
+        if Int.random(in: 0..<25) == 0 { say(Quips.pick(S.quipsScan)) }
     }
 
     private func finish(_ outcome: Result<(ScanResult, [Suspect], Int64?), Error>, scanner: Scanner) {
@@ -115,19 +115,14 @@ final class AppModel: ObservableObject {
             refreshHoard()
             navigate(to: r.rootPath)
             phase = .done
-            var msg = "Done! \(fmt(r.root.size)) in \(r.root.nfiles.formatted()) files, sniffed in \(String(format: "%.1f", r.elapsed))s."
-            if !r.skipped.isEmpty {
-                msg += " Skipped \(r.skipped.count) excluded folder\(r.skipped.count == 1 ? "" : "s")."
-            }
-            if !r.denied.isEmpty {
-                msg += r.denied.count == 1 ? " (1 folder was locked — macOS privacy rules.)"
-                                           : " (\(r.denied.count) folders were locked — macOS privacy rules.)"
-            }
-            say(msg + " Check Suspects for easy snacks.")
+            var msg = S.doneMsg(fmt(r.root.size), r.root.nfiles, r.elapsed)
+            if !r.skipped.isEmpty { msg += S.skippedMsg(r.skipped.count) }
+            if !r.denied.isEmpty { msg += S.lockedMsg(r.denied.count) }
+            say(msg + S.doneHint)
             happyTick += 1
         case .failure(let e):
             phase = result == nil ? .failed(e.localizedDescription) : .done
-            say("Ack! " + e.localizedDescription)
+            say(S.failPrefix + e.localizedDescription)
         }
     }
 
@@ -161,14 +156,14 @@ final class AppModel: ObservableObject {
 
     func spare() {
         pendingFeed = nil
-        say(Quips.pick(Quips.spare))
+        say(Quips.pick(S.quipsSpare))
     }
 
     func confirmFeed() {
         guard let item = pendingFeed, let path = item.path, let r = result else { pendingFeed = nil; return }
         pendingFeed = nil
         if let why = refusalReason(path, in: r) {
-            say("Blech, can't eat that: " + why)
+            say(S.refusedPrefix + why)
             return
         }
         do {
@@ -177,8 +172,8 @@ final class AppModel: ObservableObject {
             freed += removed > 0 ? removed : item.size
             eaten += 1
             eatenPaths.insert(path)
-            say(Quips.pick(Quips.eat) + " (\(fmt(removed > 0 ? removed : item.size)) → Trash\(putBack ? "" : "; no Put Back for this one"))")
-            showToast("🍴 \(item.name) is in the Trash")
+            say(Quips.pick(S.quipsEat) + S.ateTail(fmt(removed > 0 ? removed : item.size), putBack))
+            showToast(S.toastAte(item.name))
             happyTick += 1
             // refresh views
             if selected?.path == path { selected = nil }
@@ -189,7 +184,7 @@ final class AppModel: ObservableObject {
             refreshHoard()
             if let t = trashBytes { trashBytes = t + removed }
         } catch {
-            say("Couldn't move it: \(error.localizedDescription)")
+            say(S.moveFailed + error.localizedDescription)
         }
     }
 
@@ -212,7 +207,7 @@ final class AppModel: ObservableObject {
             suspects = findSuspects(r)
             refreshHoard()
         }
-        showToast("🚫 \(item.name) hidden — skipped in future scans")
+        showToast(S.toastExcluded(item.name))
     }
 
     func addExcludes() {
@@ -220,8 +215,8 @@ final class AppModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Exclude"
-        panel.message = "Pick folders the goblin should never sniff."
+        panel.prompt = S.excludePrompt
+        panel.message = S.excludeMessage
         panel.directoryURL = URL(fileURLWithPath: goblinHome)
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
@@ -265,7 +260,7 @@ final class AppModel: ObservableObject {
         guard let r = result else { return }
         if case .hunting = twins { return }
         twins = .hunting(0, 0)
-        say("Squinting at files to see which ones look exactly alike…")
+        say(S.twinsStartMsg)
         let pool = r.twinPool
         DispatchQueue.global(qos: .userInitiated).async {
             var last = Date.distantPast
@@ -278,10 +273,10 @@ final class AppModel: ObservableObject {
             Task { @MainActor in
                 self.twins = .done(groups)
                 if groups.isEmpty {
-                    self.say("No twins over 20 MB! Every file is a unique snowflake. ❄️")
+                    self.say(S.twinsNoneMsg)
                 } else {
                     let wasted = groups.reduce(Int64(0)) { $0 + $1.wasted }
-                    self.say("Found \(groups.count) set\(groups.count == 1 ? "" : "s") of twins wasting about \(fmt(wasted)). Keep one of each!")
+                    self.say(S.twinsFoundMsg(groups.count, fmt(wasted)))
                 }
             }
         }
@@ -294,8 +289,8 @@ final class AppModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Sniff it"
-        panel.message = "Which folder should the goblin sniff?"
+        panel.prompt = S.pickPrompt
+        panel.message = S.pickMessage
         panel.directoryURL = URL(fileURLWithPath: expandTilde(pathText))
         if panel.runModal() == .OK, let url = panel.url {
             startScan(url.path)
@@ -303,17 +298,24 @@ final class AppModel: ObservableObject {
     }
 
     func poke() {
-        say(Quips.pick(Quips.idle))
+        say(Quips.pick(S.quipsIdle))
         happyTick += 1
     }
 
     func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        showToast("Copied! Paste it into Terminal.")
+        showToast(S.toastCopied)
     }
 
     func say(_ s: String) { quip = s }
+
+    /// Called when the skin changes: refresh anything that captured the old skin's words.
+    func reskin() {
+        say(Quips.pick(isScanning ? S.quipsScan : S.quipsIdle))
+        if let p = currentItem?.path { let sel = selected; navigate(to: p); selected = sel }
+        if let r = result { suspects = findSuspects(r) }
+    }
 
     func showToast(_ s: String) {
         toastTask?.cancel()

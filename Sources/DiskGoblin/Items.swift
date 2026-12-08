@@ -36,7 +36,7 @@ func itemFor(_ n: Node, depth: Int) -> Item {
     let kept = n.files.reduce(Int64(0)) { $0 + $1.size }
     let loose = max(0, ownFiles - kept) + restDirs
     if loose > 0 {
-        kids.append(Item(id: "crumbs:" + n.path, name: "…everything else", path: nil, size: loose,
+        kids.append(Item(id: "crumbs:" + n.path, name: S.crumbsName, path: nil, size: loose,
                          isDir: false, isCrumbs: true))
     }
     it.children = kids.filter { $0.size > 0 }.sorted { $0.size > $1.size }
@@ -85,49 +85,29 @@ func kindEmoji(_ name: String, isDir: Bool) -> String {
     return kinds.first { $0.0.contains(ext) }?.1 ?? "📄"
 }
 
-// MARK: - Personality
+// MARK: - Personality (words live in Skin.swift)
 
 enum Quips {
-    static let scan = ["Munch munch munch…", "Ooh, crunchy folders.", "So many files. So little time.",
-                       "*sniff sniff* smells like node_modules.", "Don't mind me, just counting your bytes.",
-                       "Is that a 4 GB screen recording I smell?"]
-    static let idle = ["Feed me your caches.", "I accept .dmg files as tribute.", "What are we tossing today, boss?",
-                       "Big boxes on the map = big snacks.", "Your Downloads folder is a buffet.",
-                       "I've seen things. Old iPhone backups. Terrible things."]
-    static let eat = ["NOM. Delicious.", "Crunchy! More please.", "Tastes like 2019.", "*burp* pardon me.",
-                      "That one had a nice cache-y aftertaste.", "Mmm, regenerable."]
-    static let spare = ["Fine. FINE. It lives.", "Mercy granted. This time.", "I wasn't hungry anyway. (I was.)"]
-    static let big = ["THAT is a snack.", "Oh my. Look at the size of that thing.", "I'd need a bigger mouth."]
-
     static func pick(_ a: [String]) -> String { a.randomElement() ?? "" }
 }
 
-func tierFor(_ pct: Double) -> String {
-    switch pct {
-    case ..<40: return "🧘 Minimalist monk — barely anything here"
-    case ..<60: return "🧺 Tidy-ish — a respectable amount of stuff"
-    case ..<75: return "🐿️ Squirrel with a plan — stashing, but organized"
-    case ..<88: return "🐉 Dragon on a gold pile — it's getting crowded"
-    case ..<95: return "🚗🤡 Clown car — how is it all still fitting?"
-    default: return "🔥 Critical hoard — the goblin is genuinely worried"
-    }
-}
+func tierFor(_ pct: Double) -> String { S.tier(pct) }
 
 func verdict(_ it: Item) -> String {
     let p = (it.path ?? "").lowercased()
     let n = it.name.lowercased()
     let ext = (n as NSString).pathExtension
-    if p.contains("/library/caches/") { return "🟢 A cache. Apps rebuild these. Snackable." }
+    if p.contains("/library/caches/") { return S.vCache }
     if ["node_modules", "deriveddata", "__pycache__"].contains(where: { p.contains($0) })
-        || p.hasSuffix("/.venv") || p.hasSuffix("/venv") { return "🟢 Build junk. Regrows on demand." }
-    if ["dmg", "pkg", "iso", "xip"].contains(ext) { return "🟢 An installer. Already installed? It's a souvenir now." }
-    if p.contains("mobilesync/backup") { return "🔴 A device backup. Check in Finder before tossing." }
-    if n.hasSuffix(".photoslibrary") || n.hasSuffix(".musiclibrary") { return "🔴 A whole media library! Manage it inside its app instead." }
-    if n.hasSuffix(".app") { return "🟡 An app. Still use it? Otherwise, off it goes." }
-    if ["mov", "mp4", "m4v", "mkv"].contains(ext) { return "🟡 Video — the heaviest kind of memory. Keep a copy elsewhere?" }
+        || p.hasSuffix("/.venv") || p.hasSuffix("/venv") { return S.vBuild }
+    if ["dmg", "pkg", "iso", "xip"].contains(ext) { return S.vInstaller }
+    if p.contains("mobilesync/backup") { return S.vBackup }
+    if n.hasSuffix(".photoslibrary") || n.hasSuffix(".musiclibrary") { return S.vLibrary }
+    if n.hasSuffix(".app") { return S.vApp }
+    if ["mov", "mp4", "m4v", "mkv"].contains(ext) { return S.vVideo }
     if it.mtime > 0 && Date().timeIntervalSince1970 - it.mtime > 2 * 365 * 86400 && it.size > 100_000_000 {
-        return "🟡 Big and untouched for years. Fossil candidate."
+        return S.vFossil
     }
-    if it.size > 5_000_000_000 { return Quips.pick(Quips.big) }
-    return "🤔 The goblin has no strong opinion. You know this one better."
+    if it.size > 5_000_000_000 { return Quips.pick(S.quipsBig) }
+    return S.vUnsure
 }

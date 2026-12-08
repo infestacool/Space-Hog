@@ -61,11 +61,13 @@ func squarify(_ items: [Item], in bounds: CGRect) -> [(Item, CGRect)] {
     return out
 }
 
-private let hues: [Double] = [140, 35, 265, 195, 345, 55, 95, 310, 15, 225]
+private let goblinHues: [Double] = [140, 35, 265, 195, 345, 55, 95, 310, 15, 225]
+private let hogHues: [Double] = [190, 300, 265, 165, 330, 45, 210, 280, 140, 20]
 
 func layoutTiles(_ root: Item, size: CGSize) -> [Tile] {
     var tiles: [Tile] = []
     for (i, (it, r)) in squarify(root.children, in: CGRect(origin: .zero, size: size)).enumerated() {
+        let hues = Skin.current.isHog ? hogHues : goblinHues
         let hue = hues[i % hues.count] / 360
         let header = it.isDir && !it.children.isEmpty && r.width > 70 && r.height > 46
         tiles.append(Tile(item: it, rect: r, hue: hue, depth: 0, header: header))
@@ -113,12 +115,12 @@ struct TreemapView: View {
                 })
                 .contextMenu {
                     if let it = hover?.item, !it.isCrumbs {
-                        Button("Inspect “\(it.name)”") { m.selected = it }
-                        if it.isDir, let p = it.path { Button("Open Folder") { m.navigate(to: p) } }
-                        Button("Show in Finder") { revealInFinder(it.path) }
-                        if m.canExclude(it) { Button("Exclude from Scans") { m.exclude(it) } }
+                        Button(S.ctxInspect(it.name)) { m.selected = it }
+                        if it.isDir, let p = it.path { Button(S.ctxOpen) { m.navigate(to: p) } }
+                        Button(S.ctxShow) { revealInFinder(it.path) }
+                        if m.canExclude(it) { Button(S.ctxExclude) { m.exclude(it) } }
                         Divider()
-                        Button("Feed to Goblin…") { m.feed(it) }
+                        Button(S.ctxFeed) { m.feed(it) }
                     }
                 }
                 .overlay(alignment: .topLeading) {
@@ -131,9 +133,11 @@ struct TreemapView: View {
                     }
                 }
         }
-        .background(T.line)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(T.ink, lineWidth: 2))
+        .background(Skin.current.isHog ? Color.black.opacity(0.5) : T.line)
+        .clipShape(SkinShape(radius: 12))
+        .overlay(SkinShape(radius: 12).stroke(Skin.current.isHog ? T.goblin.opacity(0.55) : T.ink,
+                                              lineWidth: Skin.current.isHog ? 1 : 2))
+        .shadow(color: Skin.current.isHog ? T.goblin.opacity(0.18) : .clear, radius: 10)
     }
 
     private func hit(_ tiles: [Tile], _ p: CGPoint) -> Tile? {
@@ -142,6 +146,11 @@ struct TreemapView: View {
 
     private func fill(_ t: Tile) -> Color {
         let dark = scheme == .dark
+        if Skin.current.isHog {
+            var bri = dark ? 0.30 : 0.80
+            if t.depth == 1 { bri += t.item.isDir ? 0.05 : 0.10 }
+            return Color(hue: t.hue, saturation: dark ? 0.78 : 0.42, brightness: min(bri, 0.95))
+        }
         var bri = dark ? 0.50 : 0.84
         if t.depth == 1 { bri += t.item.isDir ? 0.06 : 0.11 }
         return Color(hue: t.hue, saturation: dark ? 0.48 : 0.40, brightness: min(bri, 0.97))
@@ -171,7 +180,14 @@ struct TreemapView: View {
             if t.header {
                 ctx.fill(Path(CGRect(x: r.minX, y: r.minY, width: r.width, height: 18)), with: .color(.black.opacity(0.14)))
             }
-            ctx.stroke(path, with: t.depth == 1 ? .color(.black.opacity(0.2)) : border, lineWidth: 1)
+            if Skin.current.isHog && !t.item.isCrumbs {
+                let neon = Color(hue: t.hue, saturation: 0.7, brightness: 1)
+                ctx.stroke(Path(r.insetBy(dx: 0.5, dy: 0.5)),
+                           with: .color(neon.opacity(t.depth == 1 ? (scheme == .dark ? 0.35 : 0.5) : 0.85)),
+                           lineWidth: t.depth == 1 ? 0.75 : 1)
+            } else {
+                ctx.stroke(path, with: t.depth == 1 ? .color(.black.opacity(0.2)) : border, lineWidth: 1)
+            }
 
             if r.width > 44 && r.height > 16 {
                 var c = ctx
@@ -202,16 +218,17 @@ private struct TooltipView: View {
                  + (parentSize > 0 ? String(format: " · %.1f%%", 100 * Double(it.size) / Double(parentSize)) : ""))
                 .font(.system(size: 12, weight: .semibold))
             if it.isCrumbs {
-                Text("lots of small files & folders, lumped together").font(.system(size: 11))
+                Text(S.tipCrumbs).font(.system(size: 11))
             } else if it.isDir {
-                Text("\(it.nfiles.formatted()) files · click to dive in · right-click for more").font(.system(size: 11))
+                Text(S.tipDir(it.nfiles)).font(.system(size: 11))
             } else {
-                Text("click to inspect · right-click for more").font(.system(size: 11))
+                Text(S.tipFile).font(.system(size: 11))
             }
         }
-        .foregroundStyle(T.paper)
+        .foregroundStyle(Skin.current.isHog ? T.ink : T.paper)
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 8).fill(T.ink))
+        .background(SkinShape(radius: 8).fill(Skin.current.isHog ? T.paper.opacity(0.96) : T.ink))
+        .overlay(Skin.current.isHog ? AnyView(Chamfer(cut: 6).stroke(T.goblin.opacity(0.8), lineWidth: 1)) : AnyView(EmptyView()))
         .frame(maxWidth: 420, alignment: .leading)
     }
 }

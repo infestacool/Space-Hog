@@ -25,7 +25,7 @@ cp "$BIN" "$APP/Contents/MacOS/DiskGoblin"
 cp Support/Info.plist "$APP/Contents/Info.plist"
 
 echo "🧌 Drawing the icon…"
-"$BIN" --render-icon "$WORK/icon.png"
+"$BIN" --render-icon "$WORK/icon.png" --skin spaceHog
 ICONSET="$WORK/AppIcon.iconset"
 mkdir -p "$ICONSET"
 for size in 16 32 128 256 512; do

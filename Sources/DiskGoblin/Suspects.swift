@@ -2,13 +2,7 @@ import Foundation
 
 enum Safety: String {
     case safe, think, care
-    var label: String {
-        switch self {
-        case .safe: return "🟢 Snack"
-        case .think: return "🟡 Sniff first"
-        case .care: return "🔴 Precious?"
-        }
-    }
+    var label: String { S.safety(self) }
 }
 
 struct Suspect: Identifiable {
@@ -36,7 +30,7 @@ private let knownSpots: [KnownSpot] = [
     KnownSpot(H("Library", "Caches"), "App cache crumbs", .safe,
               "Apps stash temporary stuff here and rebuild it when needed. Toss individual app folders inside rather than the whole thing."),
     KnownSpot(H("Library", "Developer", "Xcode", "DerivedData"), "Xcode DerivedData", .safe,
-              "Build leftovers. Xcode regrows it next time you build. Pure goblin snack."),
+              "Build leftovers. Xcode regrows it next time you build. Pure snack."),
     KnownSpot(H("Library", "Developer", "Xcode", "iOS DeviceSupport"), "iOS DeviceSupport", .safe,
               "Debug symbols for every iPhone you've ever plugged in. Old iOS versions are dead weight."),
     KnownSpot(H("Library", "Developer", "CoreSimulator", "Devices"), "iOS Simulators", .think,
@@ -136,7 +130,7 @@ func findSuspects(_ r: ScanResult) -> [Suspect] {
         let dlGroups: [(String, [Item], Safety, String)] = [
             ("Installers in Downloads", inst, .safe, "Once the app is installed, the .dmg/.pkg is just a souvenir."),
             ("Archives in Downloads", arch, .think, "Zips you probably already unzipped."),
-            ("Downloads older than 6 months", old, .think, "The forgotten. The abandoned. The goblin's favourite."),
+            ("Downloads older than 6 months", old, .think, "The forgotten. The abandoned. Prime salvage."),
         ]
         for (title, items, safety, blurb) in dlGroups {
             let total = items.reduce(Int64(0)) { $0 + $1.size }

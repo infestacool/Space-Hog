@@ -10,45 +10,42 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text("First, give the goblin the keys 🔑").font(fun(28, .bold))
+                            Text(S.obTitle).font(fun(Skin.current.isHog ? 24 : 28, .bold))
                             Spacer()
-                            Button("Skip for now") { m.showOnboarding = false }
+                            Button(S.obSkip) { m.showOnboarding = false }
                                 .buttonStyle(.chunkySmall)
-                                .help("You can come back any time from the Goblin menu")
+                                .help(S.obComeBack)
                         }
-                        Text("macOS hides some folders from apps (Mail, Messages, Safari, other apps' data and more) unless you turn on **Full Disk Access**. Without it, the goblin's map has holes and big hogs can hide. Disk Goblin only reads file sizes. It never uploads anything, and it only moves things to the Trash when you say so.")
+                        Text(LocalizedStringKey(S.obBody))
                             .font(.system(size: 13.5)).foregroundStyle(T.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    StepRow(number: 1, title: "Open the Full Disk Access settings",
-                            detail: "This jumps straight to System Settings → Privacy & Security → Full Disk Access. macOS may ask for your password or Touch ID to make changes.") {
-                        Button("Open Full Disk Access settings") { m.openFullDiskAccessSettings() }
+                    StepRow(number: 1, title: S.ob1Title, detail: S.ob1Detail) {
+                        Button(S.ob1Button) { m.openFullDiskAccessSettings() }
                             .buttonStyle(.chunkyGreen)
                     }
 
-                    StepRow(number: 2, title: "Switch on “Disk Goblin”",
-                            detail: "Find Disk Goblin in the list and flip its switch on. Not in the list? Click the + button under the list and choose Disk Goblin, or drag it into the list from the Finder window this button opens.") {
+                    StepRow(number: 2, title: S.ob2Title, detail: S.ob2Detail) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Button("👀 Show Disk Goblin in Finder") { revealInFinder(m.appBundlePath) }
+                            Button(S.ob2Button) { revealInFinder(m.appBundlePath) }
                                 .buttonStyle(.chunky)
                             if !m.isInApplications {
-                                Text("Heads up: you're running the copy at \(shortPath(m.appBundlePath)). macOS gives the permission to that exact copy, so use the one in /Applications if that's the one you'll keep.")
+                                Text(S.ob2Warn(shortPath(m.appBundlePath)))
                                     .font(.system(size: 11.5)).foregroundStyle(T.warn)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
 
-                    StepRow(number: 3, title: "Quit & reopen",
-                            detail: "macOS will offer to quit and reopen Disk Goblin. Say yes, or use this button. The new permission takes effect after the restart.") {
-                        Button("↻ Quit & Reopen Disk Goblin") { m.relaunch() }
+                    StepRow(number: 3, title: S.ob3Title, detail: S.ob3Detail) {
+                        Button(S.ob3Button) { m.relaunch() }
                             .buttonStyle(.chunky)
                     }
 
                     StatusRow()
 
-                    Text("You can come back to this any time from the Goblin menu → Set Up Full Disk Access…")
+                    Text(S.obComeBack)
                         .font(.system(size: 12)).foregroundStyle(T.muted)
                 }
                 .padding(26)
@@ -74,11 +71,20 @@ private struct StepRow<Action: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            Text("\(number)")
-                .font(fun(18, .bold)).foregroundStyle(T.onGoblin)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(T.goblin))
-                .overlay(Circle().stroke(T.ink, lineWidth: 2))
+            if Skin.current.isHog {
+                Text(String(format: "%02d", number))
+                    .font(mono(15).weight(.bold)).foregroundStyle(T.goblin)
+                    .frame(width: 38, height: 34)
+                    .background(Chamfer(cut: 6).fill(T.goblin.opacity(0.12)))
+                    .overlay(Chamfer(cut: 6).stroke(T.goblin, lineWidth: 1))
+                    .shadow(color: T.goblin.opacity(0.5), radius: 6)
+            } else {
+                Text("\(number)")
+                    .font(fun(18, .bold)).foregroundStyle(T.onGoblin)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(T.goblin))
+                    .overlay(Circle().stroke(T.ink, lineWidth: 2))
+            }
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(fun(17, .semibold))
                 Text(detail).font(.system(size: 13)).foregroundStyle(T.muted)
@@ -88,8 +94,7 @@ private struct StepRow<Action: View>: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(T.bg))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(T.line, lineWidth: 2))
+        .skinPanel(fill: T.bg, radius: 14, strong: false)
     }
 }
 
@@ -98,20 +103,20 @@ private struct StatusRow: View {
     var body: some View {
         HStack(spacing: 12) {
             if m.hasFullDiskAccess {
-                Text("✅ Full Disk Access is on. Nothing is hidden from the goblin now.")
+                Text(S.obOn)
                     .font(fun(15, .semibold))
                 Spacer()
-                Button("🔍 Sniff my home folder") { m.startScan("~") }.buttonStyle(.chunkyGreen)
+                Button(S.obScan) { m.startScan("~") }.buttonStyle(.chunkyGreen)
             } else {
                 ProgressView().controlSize(.small)
-                Text("Waiting for Full Disk Access… this updates by itself once the switch is on (after the quit & reopen).")
+                Text(S.obWaiting)
                     .font(.system(size: 13)).foregroundStyle(T.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
             }
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 14).fill(m.hasFullDiskAccess ? T.goblin.opacity(0.18) : T.line.opacity(0.5)))
+        .background(SkinShape(radius: 14).fill(m.hasFullDiskAccess ? T.goblin.opacity(0.18) : T.line.opacity(0.5)))
     }
 }
 
@@ -123,13 +128,13 @@ struct ExcludesSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("🚫 Excluded folders").font(fun(22, .bold))
-            Text("The goblin steps right over these when it sniffs. Handy for backup drives, virtual machines, or anything you just don't want to see. You can also right-click any folder on the map and choose Exclude.")
+            Text(S.exTitle).font(fun(22, .bold))
+            Text(S.exBody)
                 .font(.system(size: 12.5)).foregroundStyle(T.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Group {
                 if m.excludes.isEmpty {
-                    Text("Nothing excluded yet.").font(fun(15, .medium)).foregroundStyle(T.muted)
+                    Text(S.exEmpty).font(fun(15, .medium)).foregroundStyle(T.muted)
                         .frame(maxWidth: .infinity, minHeight: 120)
                 } else {
                     ScrollView {
@@ -139,7 +144,7 @@ struct ExcludesSheet: View {
                                     Text("📁").font(.system(size: 16))
                                     Text(shortPath(p)).font(mono(12)).lineLimit(1).truncationMode(.middle)
                                     Spacer()
-                                    Button("Remove") { m.removeExclude(p) }.buttonStyle(.chunkySmall)
+                                    Button(S.exRemove) { m.removeExclude(p) }.buttonStyle(.chunkySmall)
                                 }
                                 .padding(.vertical, 6).padding(.horizontal, 4)
                                 .overlay(alignment: .bottom) { Rectangle().fill(T.line).frame(height: 1) }
@@ -150,14 +155,14 @@ struct ExcludesSheet: View {
                 }
             }
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: 12).fill(T.bg))
+            .background(SkinShape(radius: 12).fill(T.bg))
             HStack {
-                Button("＋ Add folders…") { m.addExcludes() }.buttonStyle(.chunky)
+                Button(S.exAdd) { m.addExcludes() }.buttonStyle(.chunky)
                 Spacer()
                 if m.result != nil {
-                    Text("Changes apply on the next sniff.").font(.system(size: 11.5)).foregroundStyle(T.muted)
+                    Text(S.exApplies).font(.system(size: 11.5)).foregroundStyle(T.muted)
                 }
-                Button("Done") { dismiss() }.buttonStyle(.chunkyGreen).keyboardShortcut(.defaultAction)
+                Button(S.done) { dismiss() }.buttonStyle(.chunkyGreen).keyboardShortcut(.defaultAction)
             }
         }
         .foregroundStyle(T.ink)

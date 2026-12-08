@@ -11,21 +11,21 @@ private let protectedPaths: Set<String> = [
 
 /// Returns a reason the goblin refuses to eat `path`, or nil if it's allowed.
 func refusalReason(_ path: String?, in scan: ScanResult) -> String? {
-    guard let path, !path.isEmpty else { return "there's nothing there to eat" }
-    guard let real = realPath(path) else { return "it's already gone" }
+    guard let path, !path.isEmpty else { return S.rNothing }
+    guard let real = realPath(path) else { return S.rGone }
     let clean = path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
-    if real != clean { return "that path looks funny (a symlink?) — the goblin refuses" }
-    if protectedPaths.contains(real) { return "that's a load-bearing folder. The goblin won't eat it." }
-    if real == scan.rootPath { return "can't eat the very thing you scanned, silly" }
-    if !real.hasPrefix(scan.rootPath + "/") { return "that's outside the scanned area" }
-    if real.hasPrefix(H(".Trash") + "/") { return "it's already in the Trash — empty the Trash in Finder" }
+    if real != clean { return S.rSymlink }
+    if protectedPaths.contains(real) { return S.rProtected }
+    if real == scan.rootPath { return S.rRoot }
+    if !real.hasPrefix(scan.rootPath + "/") { return S.rOutside }
+    if real.hasPrefix(H(".Trash") + "/") { return S.rInTrash }
     if real.hasPrefix(H("Library", "Keychains") + "/") || real.hasPrefix(H(".ssh") + "/") {
-        return "secrets live there. Absolutely not."
+        return S.rSecrets
     }
     for part in real.split(separator: "/").dropLast() where isPackageName(String(part)) {
-        return "that's inside an app/library bundle — removing bits can break it"
+        return S.rBundle
     }
-    if real.split(separator: "/").count < 3 { return "too close to the root of your disk" }
+    if real.split(separator: "/").count < 3 { return S.rTooHigh }
     return nil
 }
 

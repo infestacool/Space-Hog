@@ -6,7 +6,8 @@ import AppKit
 
 @MainActor
 func renderIcon(to path: String) -> Bool {
-    let renderer = ImageRenderer(content: AppIconArt())
+    let skin = argValue("--skin").flatMap(Skin.init(rawValue:)) ?? .spaceHog
+    let renderer = ImageRenderer(content: AppIconArt(skin: skin))
     renderer.scale = 1
     guard let cg = renderer.cgImage,
           let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) else { return false }
@@ -92,6 +93,13 @@ extension AppModel {
             tab = .map
             feed(victim); await wait(1.0); snap("7-feed-sheet")
             confirmFeed(); await wait(0.8); snap("8-after-feed")
+        }
+        if let other = argValue("--then-skin") {
+            // Exercise the live theme switch the Settings picker uses.
+            tab = .map
+            switchSkin(to: other, model: self)
+            await wait(1.2); snap("9-switched")
+            UserDefaults.standard.removeObject(forKey: "skin")
         }
         NSApp.terminate(nil)
     }

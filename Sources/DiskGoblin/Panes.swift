@@ -12,8 +12,7 @@ struct MapPane: View {
                     TreemapView(root: item)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                Text("Click a folder to dive in. Bigger box = more gigabytes. Striped = lots of tiny files lumped together. Right-click anything for more.")
-                    .font(.system(size: 11.5)).foregroundStyle(T.muted)
+                Text(S.mapLegend).font(.system(size: 11.5)).foregroundStyle(T.muted)
             }
             Inspector()
                 .frame(width: 280)
@@ -24,17 +23,18 @@ struct MapPane: View {
 struct CrumbBar: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
+        let hog = Skin.current.isHog
         HStack(spacing: 4) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     ForEach(Array(m.crumbs.enumerated()), id: \.element.id) { i, c in
-                        if i > 0 { Text("›").foregroundStyle(T.muted) }
+                        if i > 0 { Text(hog ? "/" : "›").foregroundStyle(T.muted) }
                         let last = i == m.crumbs.count - 1
                         Button { if let p = c.path { m.navigate(to: p) } } label: {
-                            Text(c.name).font(fun(13, .medium))
+                            Text(c.name).font(hog ? mono(12.5).weight(.medium) : fun(13, .medium))
                                 .foregroundStyle(last ? T.onGoblin : T.ink)
                                 .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(last ? T.goblin : T.line))
+                                .background(SkinShape(radius: 8).fill(last ? T.goblin : (hog ? T.goblin.opacity(0.1) : T.line)))
                         }
                         .buttonStyle(.plain)
                     }
@@ -54,35 +54,42 @@ struct Inspector: View {
         VStack(alignment: .leading, spacing: 6) {
             if let it {
                 Text("\(kindEmoji(it.name, isDir: it.isDir)) \(it.name)")
-                    .font(fun(18, .bold)).lineLimit(3)
+                    .font(fun(Skin.current.isHog ? 16 : 18, .bold)).lineLimit(3)
                 Text(fmt(it.size)).font(fun(34, .bold)).foregroundStyle(T.accent)
+                    .shadow(color: Skin.current.isHog ? T.accent.opacity(0.45) : .clear, radius: 8)
                 Text(shortPath(it.path ?? "")).font(mono(10.5)).foregroundStyle(T.muted)
                     .lineLimit(4).textSelection(.enabled)
                 if it.isDir { Text("\(it.nfiles.formatted()) files inside").font(.system(size: 13)) }
                 if it.mtime > 0 { Text(age(it.mtime)).font(.system(size: 12)).foregroundStyle(T.muted) }
                 HStack(spacing: 8) {
-                    Button("👀 Show in Finder") { revealInFinder(it.path) }.buttonStyle(.chunkySmall)
-                    if !folderView { Button("🍴 Feed to goblin") { m.feed(it) }.buttonStyle(.chunkySmallFeed) }
+                    Button(S.showInFinder) { revealInFinder(it.path) }.buttonStyle(.chunkySmall)
+                    if !folderView { Button(S.feedButton) { m.feed(it) }.buttonStyle(.chunkySmallFeed) }
                 }
                 .padding(.top, 8)
                 if !folderView && m.canExclude(it) {
-                    Button("🚫 Exclude from scans") { m.exclude(it) }.buttonStyle(.chunkySmall)
+                    Button(S.excludeFromScans) { m.exclude(it) }.buttonStyle(.chunkySmall)
                         .padding(.top, 4)
                 }
-                Text(folderView
-                     ? "You're looking inside this folder. Click a file to inspect it, or right-click a folder box to inspect the whole folder."
-                     : verdict(it))
-                    .font(fun(13.5, .medium))
+                Text(folderView ? S.folderNote : verdict(it))
+                    .font(fun(13, .medium))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(T.bg))
+                    .background(SkinShape(radius: 10).fill(Skin.current.isHog ? T.goblin.opacity(0.07) : T.bg))
                     .padding(.top, 8)
             }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [6, 4])).foregroundStyle(T.line))
+        .overlay(
+            Group {
+                if Skin.current.isHog {
+                    Chamfer(cut: 10).stroke(T.goblin.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                } else {
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [6, 4])).foregroundStyle(T.line)
+                }
+            }
+        )
     }
 }
 
@@ -107,17 +114,19 @@ struct ItemRow: View {
             VStack(alignment: .trailing, spacing: 3) {
                 Text(fmt(item.size)).font(fun(13.5))
                 GeometryReader { g in
+                    let frac = CGFloat(Double(item.size) / Double(max(maxSize, 1)))
                     ZStack(alignment: .leading) {
-                        Capsule().fill(T.line)
-                        Capsule().fill(T.accent)
-                            .frame(width: max(3, g.size.width * CGFloat(Double(item.size) / Double(max(maxSize, 1)))))
+                        SkinShape(radius: 3).fill(T.line)
+                        SkinShape(radius: 3).fill(T.accent)
+                            .frame(width: max(3, g.size.width * frac))
+                            .shadow(color: Skin.current.isHog ? T.accent.opacity(0.6) : .clear, radius: 4)
                     }
                 }
                 .frame(width: 120, height: 6)
             }
             HStack(spacing: 6) {
-                Button("👀 Show") { revealInFinder(item.path) }.buttonStyle(.chunkySmall)
-                Button("🍴 Eat") { m.feed(item) }.buttonStyle(.chunkySmallFeed)
+                Button(S.rowShow) { revealInFinder(item.path) }.buttonStyle(.chunkySmall)
+                Button(S.rowEat) { m.feed(item) }.buttonStyle(.chunkySmallFeed)
                     .disabled(gone || !canEat)
             }
         }
@@ -125,7 +134,7 @@ struct ItemRow: View {
         .opacity(gone ? 0.35 : 1)
         .strikethrough(gone)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(T.line).frame(height: 1)
+            Rectangle().fill(Skin.current.isHog ? T.goblin.opacity(0.12) : T.line).frame(height: 1)
         }
     }
 }
@@ -133,7 +142,7 @@ struct ItemRow: View {
 struct EmptyState: View {
     let text: String
     var body: some View {
-        Text(text).font(fun(18, .medium)).foregroundStyle(T.muted)
+        Text(text).font(fun(17, .medium)).foregroundStyle(T.muted)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity).padding(.vertical, 60)
     }
@@ -145,9 +154,9 @@ struct HoardPane: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Note("The biggest single files in the scan. Most disks are 80% a handful of these.")
+            Note(S.hoardNote)
             if m.hoard.isEmpty {
-                EmptyState(text: "No treasure. Suspiciously clean.")
+                EmptyState(text: S.hoardEmpty)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -169,7 +178,7 @@ struct SuspectsPane: View {
         VStack(alignment: .leading, spacing: 10) {
             Note(noteText(snackable))
             if m.suspects.isEmpty {
-                EmptyState(text: "No obvious suspects! Try the Treasure Hoard tab.")
+                EmptyState(text: S.suspectsEmpty)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 12) {
@@ -182,14 +191,32 @@ struct SuspectsPane: View {
     }
 
     private func noteText(_ snackable: Int64) -> Text {
-        var t = Text("Known space hogs, sorted by size. ") + Text(fmt(snackable)).bold() + Text(" of it is marked 🟢 snackable.")
+        var t = Text(S.suspectsLead) + Text(fmt(snackable)).bold() + Text(S.suspectsTail)
         if let trash = m.trashBytes, trash > 100_000_000 {
-            t = t + Text(" Your Trash is already holding ") + Text(fmt(trash)).bold() + Text(" — empty it in Finder to actually get that back.")
+            t = t + Text(S.trashLead) + Text(fmt(trash)).bold() + Text(S.trashTail)
         }
         if let denied = m.result?.denied.count, denied > 0 {
-            t = t + Text("\n🔒 \(denied) folder\(denied == 1 ? " was" : "s were") off-limits (macOS privacy). Turn on Full Disk Access (Goblin menu → Set Up Full Disk Access…) to sniff those too.")
+            t = t + Text(S.locked(denied))
         }
         return t
+    }
+}
+
+struct SafetyBadge: View {
+    let safety: Safety
+    var body: some View {
+        let color = T.safety(safety)
+        if Skin.current.isHog {
+            Text(safety.label).font(mono(10).weight(.bold)).tracking(1.2).foregroundStyle(color)
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(Chamfer(cut: 4).fill(color.opacity(0.12)))
+                .overlay(Chamfer(cut: 4).stroke(color, lineWidth: 1))
+                .shadow(color: color.opacity(0.4), radius: 5)
+        } else {
+            Text(safety.label).font(fun(11.5, .semibold)).foregroundStyle(.white)
+                .padding(.horizontal, 9).padding(.vertical, 2)
+                .background(Capsule().fill(color))
+        }
     }
 }
 
@@ -202,15 +229,13 @@ struct SuspectCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Text(s.safety.label).font(fun(11.5, .semibold)).foregroundStyle(.white)
-                    .padding(.horizontal, 9).padding(.vertical, 2)
-                    .background(Capsule().fill(T.safety(s.safety)))
-                Text(s.title).font(fun(18, .bold))
+                SafetyBadge(safety: s.safety)
+                Text(s.title).font(fun(Skin.current.isHog ? 16 : 18, .bold))
                 Spacer()
                 Text(fmt(s.size)).font(fun(22, .bold))
                 if s.whole, let p = s.path {
-                    Button("👀") { revealInFinder(p) }.buttonStyle(.chunkySmall)
-                    Button("🍴 Feed all") {
+                    Button(S.rowShow) { revealInFinder(p) }.buttonStyle(.chunkySmall)
+                    Button(S.feedAll) {
                         m.feed(Item(id: p, name: s.title, path: p, size: s.size, isDir: true))
                     }.buttonStyle(.chunkySmallFeed)
                 }
@@ -220,25 +245,26 @@ struct SuspectCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let cmd = s.cmd {
+                let hog = Skin.current.isHog
                 HStack(spacing: 8) {
-                    Text("$").foregroundStyle(T.paper.opacity(0.6))
-                    Text(cmd).textSelection(.enabled).foregroundStyle(T.paper)
+                    Text("$").foregroundStyle((hog ? T.goblin : T.paper).opacity(0.7))
+                    Text(cmd).textSelection(.enabled).foregroundStyle(hog ? T.goblin : T.paper)
                     Spacer()
                     Button("copy") { m.copy(cmd) }
-                        .buttonStyle(.plain).foregroundStyle(T.paper)
+                        .buttonStyle(.plain).foregroundStyle(hog ? T.goblin : T.paper)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(T.paper.opacity(0.7), lineWidth: 1))
+                        .overlay(SkinShape(radius: 6).stroke((hog ? T.goblin : T.paper).opacity(0.7), lineWidth: 1))
                 }
                 .font(mono(12))
                 .padding(.horizontal, 10).padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: 10).fill(T.ink))
-                Text("↑ The tidier way to do it — run this in Terminal yourself.").font(.system(size: 11)).foregroundStyle(T.muted)
+                .background(SkinShape(radius: 10).fill(hog ? Color.black.opacity(0.45) : T.ink))
+                Text(S.cmdHint).font(.system(size: 11)).foregroundStyle(T.muted)
             }
             if !s.items.isEmpty {
                 Button {
                     withAnimation(.easeOut(duration: 0.15)) { openState.wrappedValue.toggle() }
                 } label: {
-                    Text("\(open ? "▾ Hide" : "▸ Show") \(s.items.count) item\(s.items.count == 1 ? "" : "s")")
+                    Text(S.showItems(open, s.items.count))
                         .font(fun(13, .medium)).foregroundStyle(T.accent)
                 }
                 .buttonStyle(.plain)
@@ -250,8 +276,10 @@ struct SuspectCard: View {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(T.bg))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(T.ink, lineWidth: 2))
+        .skinPanel(fill: Skin.current.isHog ? T.bg : T.bg, radius: 14, strong: !Skin.current.isHog)
+        .overlay(alignment: .leading) {
+            if Skin.current.isHog { Rectangle().fill(T.safety(s.safety)).frame(width: 3).padding(.vertical, 10) }
+        }
     }
 }
 
@@ -261,25 +289,25 @@ struct TwinsPane: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Note("Finds identical files over 20 MB by comparing their contents. APFS sometimes stores copies as space-sharing \"clones\", so eating one twin may free less than shown.")
+            Note(S.twinsNote)
             switch m.twins {
             case .idle:
                 VStack {
-                    Button("👯 Hunt for evil twins") { m.startTwinHunt() }.buttonStyle(.chunkyGreen)
+                    Button(S.twinsHunt) { m.startTwinHunt() }.buttonStyle(.chunkyGreen)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 60)
             case .hunting(let checked, let total):
                 VStack(spacing: 10) {
                     ProgressView(value: Double(checked), total: Double(max(total, 1))).frame(width: 300).tint(T.accent)
-                    Text("🔎 Comparing… \(checked) / \(total) candidates").font(fun(16, .medium)).foregroundStyle(T.muted)
+                    Text(S.twinsHunting(checked, total)).font(fun(15, .medium)).foregroundStyle(T.muted)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 60)
             case .done(let groups):
                 if groups.isEmpty {
-                    EmptyState(text: "No evil twins over 20 MB. Every file is a unique snowflake. ❄️")
+                    EmptyState(text: S.twinsNone)
                 } else {
                     let wasted = groups.reduce(Int64(0)) { $0 + $1.wasted }
-                    Note(Text("Up to ") + Text(fmt(wasted)).bold() + Text(" spent on copies. The goblin won't let you eat the last copy."))
+                    Note(Text(S.twinsWastedLead) + Text(fmt(wasted)).bold() + Text(S.twinsWastedTail))
                     ScrollView {
                         LazyVStack(spacing: 12) {
                             ForEach(groups.prefix(80)) { TwinGroupCard(g: $0) }
@@ -297,15 +325,14 @@ struct TwinGroupCard: View {
     var body: some View {
         let alive = g.paths.filter { !m.eatenPaths.contains($0) }.count
         VStack(alignment: .leading, spacing: 4) {
-            (Text("👯 \((g.paths[0] as NSString).lastPathComponent)").bold()
-             + Text(" — \(g.paths.count) copies × \(fmt(g.size))").foregroundColor(T.muted))
+            (Text("\(Skin.current.isHog ? "◐◑" : "👯") \((g.paths[0] as NSString).lastPathComponent)").bold()
+             + Text(S.twinsHeader(g.paths.count, fmt(g.size))).foregroundColor(T.muted))
                 .font(fun(15))
             ForEach(g.paths, id: \.self) { p in
                 ItemRow(item: Item.file(path: p, size: g.size, mtime: 0), maxSize: g.size, canEat: alive > 1)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 14).fill(T.bg))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(T.ink, lineWidth: 2))
+        .skinPanel(fill: T.bg, radius: 14, strong: !Skin.current.isHog)
     }
 }

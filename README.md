@@ -1,8 +1,13 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="Disk Goblin icon"></p>
+<p align="center"><img src="docs/icon.png" width="128" alt="Space Hog icon">&nbsp;&nbsp;<img src="docs/icon-classic.png" width="128" alt="Disk Goblin classic icon"></p>
 
-# Disk Goblin
+# Disk Goblin / Space Hog
 
-A small, hungry creature that lives in your Mac and shows you where all your gigabytes went. It's a native macOS app (SwiftUI) and uses dark mode by default.
+A native macOS app (SwiftUI) that shows you where all your gigabytes went and helps you clear them out. It uses dark mode by default and comes with two themes:
+
+- **Space Hog** (default): a neon salvage-ship HUD. You chart the star map, find threats, and jettison cargo.
+- **Disk Goblin** (classic): the original small, hungry goblin that sniffs your disk and eats your junk.
+
+Switch between them in **Settings (⌘,) → Theme** or **View → Theme**. The change is instant, keeps your current scan, and swaps the Dock icon too.
 
 ## Download
 
@@ -26,19 +31,19 @@ open "dist/Disk Goblin.app"
 
 ## What it does
 
-- **🗺️ Map**: a clickable treemap of the folder you scan. Click a folder to dive in, click a file to inspect it, and right-click anything to show it in Finder or feed it to the goblin.
-- **💰 Treasure Hoard**: the 100 biggest single files.
-- **🕵️ Suspects**: known space hogs (app caches, Xcode DerivedData and simulators, node_modules and virtualenvs, Docker, iPhone backups, old installers and archives in Downloads, and fossils untouched for 2+ years). Each has a safety rating:
-  - 🟢 **Snack**: regenerates by itself
-  - 🟡 **Sniff first**: probably fine, but check it
-  - 🔴 **Precious?**: could matter, so look closely
+- **🗺️ Map** (Star Map): a clickable treemap of the folder you scan. Click a folder to dive in, click a file to inspect it, and right-click anything to show it in Finder or feed it to the goblin.
+- **💰 Treasure Hoard** (Big Cargo): the 100 biggest single files.
+- **🕵️ Suspects** (Threats): known space hogs (app caches, Xcode DerivedData and simulators, node_modules and virtualenvs, Docker, iPhone backups, old installers and archives in Downloads, and fossils untouched for 2+ years). Each has a safety rating:
+  - 🟢 **Snack** / **Safe to vent**: regenerates by itself
+  - 🟡 **Sniff first** / **Scan first**: probably fine, but check it
+  - 🔴 **Precious?** / **Precious cargo**: could matter, so look closely
 
   Where there's a tidier way to clean something (`brew cleanup`, `docker system prune`, …), the app shows the command with a copy button.
-- **👯 Evil Twins**: duplicate files over 20 MB, compared by content. It won't let you eat the last copy.
-- **🚫 Excluded folders**: folders the goblin never sniffs, such as backup drives, VMs, or anything you'd rather not see. Add them with the **Exclude…** button (or Goblin → Excluded Folders…, ⇧⌘E), or right-click a folder on the map → **Exclude from Scans**. They're remembered between launches.
-- **Goblin belly**: a running total of what you've fed it this session.
+- **👯 Evil Twins** (Clones): duplicate files over 20 MB, compared by content. It won't let you eat the last copy.
+- **🚫 Excluded folders**: folders the goblin never sniffs, such as backup drives, VMs, or anything you'd rather not see. Add them with the **Exclude…** button (or the Goblin / Space Hog menu → Excluded Folders, ⇧⌘E), or right-click a folder on the map → **Exclude from Scans**. They're remembered between launches.
+- **Goblin belly** (Jettisoned): a running total of what you've fed it this session.
 
-The disk gauge ranks you from 🧘 *Minimalist monk* up to 🔥 *Critical hoard*.
+The disk gauge (Hull Capacity) gives you a rank based on how full your disk is.
 
 ## Safety
 
@@ -48,9 +53,9 @@ The disk gauge ranks you from 🧘 *Minimalist monk* up to 🔥 *Critical hoard*
 
 ## Tips
 
-- **Full Disk Access:** on launch, Disk Goblin checks for it and, if it's missing, walks you through turning it on: open the settings pane, switch on Disk Goblin, then quit and reopen. You can skip it and come back later from Goblin → Set Up Full Disk Access…. Without it, some folders show up 🔒 locked. If you rebuild the app from source, macOS treats the new build as a different app, so you'll need to switch the permission on again.
+- **Full Disk Access:** on launch, Disk Goblin checks for it and, if it's missing, walks you through turning it on: open the settings pane, switch on Disk Goblin, then quit and reopen. You can skip it and come back later from the Goblin / Space Hog menu. In System Settings the app is always listed as **Disk Goblin**, whichever theme you use. Without it, some folders show up 🔒 locked. If you rebuild the app from source, macOS treats the new build as a different app, so you'll need to switch the permission on again.
 - Sizes are real on-disk usage in base-10 units, the way Finder counts them. APFS clones and snapshots can make freed space smaller than expected.
-- **Appearance:** dark is the default. Switch with the moon button in the corner, View → Appearance, or Settings (⌘,).
+- **Appearance:** dark is the default in both themes. Switch with the moon button in the corner, View → Appearance, or Settings (⌘,).
 - **Shortcuts:** ⌘N sniffs your home folder, ⌘O picks a folder, ⌘↩ re-sniffs.
 
 ## Project layout
@@ -69,6 +74,8 @@ BIN="$(swift build -c release --show-bin-path)/DiskGoblin"
 DISK_GOBLIN_HOME=/tmp/fakehome $BIN --selftest /tmp/fakehome     # headless engine check
 DISK_GOBLIN_HOME=/tmp/fakehome $BIN --selftest /tmp/fakehome --exclude "~/VM Backups"   # ...with an excluded folder
 DISK_GOBLIN_HOME=/tmp/fakehome $BIN --snapshot-dir /tmp/shots --scan "~" --onboarding --eat   # screenshot every screen
+# add --skin goblin|spaceHog to preview a theme, or --then-skin <other> to test live switching (neither is saved)
+$BIN --render-icon icon.png --skin goblin                    # render an app icon
 ```
 
 When `DISK_GOBLIN_HOME` is set, eaten items go to `<fake home>/.Trash` instead of your real Trash.
