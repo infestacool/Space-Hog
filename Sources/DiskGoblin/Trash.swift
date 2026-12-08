@@ -48,6 +48,17 @@ func moveToTrash(_ path: String) throws -> Bool {
     return true
 }
 
+/// True when this app can read TCC-protected places (i.e. has Full Disk Access).
+func checkFullDiskAccess() -> Bool {
+    let realHome = NSHomeDirectory()
+    for probe in ["/Library/Application Support/com.apple.TCC/TCC.db",
+                  realHome + "/Library/Application Support/com.apple.TCC/TCC.db"] {
+        let fd = open(probe, O_RDONLY)
+        if fd >= 0 { close(fd); return true }
+    }
+    return (try? FileManager.default.contentsOfDirectory(atPath: realHome + "/Library/Safari")) != nil
+}
+
 func revealInFinder(_ path: String?) {
     guard let path else { return }
     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])

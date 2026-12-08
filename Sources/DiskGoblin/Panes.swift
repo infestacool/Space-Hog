@@ -65,6 +65,10 @@ struct Inspector: View {
                     if !folderView { Button("🍴 Feed to goblin") { m.feed(it) }.buttonStyle(.chunkySmallFeed) }
                 }
                 .padding(.top, 8)
+                if !folderView && m.canExclude(it) {
+                    Button("🚫 Exclude from scans") { m.exclude(it) }.buttonStyle(.chunkySmall)
+                        .padding(.top, 4)
+                }
                 Text(folderView
                      ? "You're looking inside this folder. Click a file to inspect it, or right-click a folder box to inspect the whole folder."
                      : verdict(it))
@@ -183,7 +187,7 @@ struct SuspectsPane: View {
             t = t + Text(" Your Trash is already holding ") + Text(fmt(trash)).bold() + Text(" — empty it in Finder to actually get that back.")
         }
         if let denied = m.result?.denied.count, denied > 0 {
-            t = t + Text("\n🔒 \(denied) folder\(denied == 1 ? " was" : "s were") off-limits (macOS privacy). Give Disk Goblin Full Disk Access in System Settings → Privacy & Security to sniff those too.")
+            t = t + Text("\n🔒 \(denied) folder\(denied == 1 ? " was" : "s were") off-limits (macOS privacy). Turn on Full Disk Access (Goblin menu → Set Up Full Disk Access…) to sniff those too.")
         }
         return t
     }

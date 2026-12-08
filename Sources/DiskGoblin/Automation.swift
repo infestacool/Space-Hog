@@ -15,7 +15,12 @@ func renderIcon(to path: String) -> Bool {
 
 func runSelfTest(_ dir: String, eat: String?) -> Bool {
     do {
-        let r = try Scanner(path: dir).run()
+        let excl = CommandLine.arguments.indices
+            .filter { CommandLine.arguments[$0] == "--exclude" && $0 + 1 < CommandLine.arguments.count }
+            .map { realPath(expandTilde(CommandLine.arguments[$0 + 1])) ?? CommandLine.arguments[$0 + 1] }
+        let r = try Scanner(path: dir, excludes: Set(excl)).run()
+        print("full disk access: \(checkFullDiskAccess())")
+        print("skipped (excluded): \(r.skipped.map(shortPath))")
         print("root \(r.rootPath): \(fmt(r.root.size)) in \(r.root.nfiles) files, \(r.index.count) folders, \(String(format: "%.2f", r.elapsed))s")
         print("denied: \(r.denied.map(shortPath))")
         for c in itemFor(r.root, depth: 1).children.prefix(8) { print("  \(c.isDir ? "📁" : "📄") \(c.name) \(fmt(c.size))") }
@@ -63,6 +68,13 @@ extension AppModel {
         }
 
         await wait(1.0)
+        if showOnboarding {
+            snap("0-onboarding")
+            showExcludes = true; await wait(0.8); snap("0-excludes"); showExcludes = false
+            await wait(0.5)
+            showOnboarding = false
+            await wait(0.4)
+        }
         snap("0-idle")
         startScan(argValue("--scan") ?? "~")
         await wait(0.05)

@@ -68,6 +68,11 @@ struct DiskGoblinApp: App {
                     .keyboardShortcut("o")
                     .disabled(model.isScanning)
             }
+            CommandMenu("Goblin") {
+                Button("Set Up Full Disk Access…") { model.showOnboarding = true }
+                Button("Excluded Folders…") { model.showExcludes = true }
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
+            }
             CommandGroup(after: .toolbar) {
                 Picker("Appearance", selection: $appearance) {
                     Text("Dark (Goblin Default)").tag("dark")

@@ -116,6 +116,7 @@ struct TreemapView: View {
                         Button("Inspect “\(it.name)”") { m.selected = it }
                         if it.isDir, let p = it.path { Button("Open Folder") { m.navigate(to: p) } }
                         Button("Show in Finder") { revealInFinder(it.path) }
+                        if m.canExclude(it) { Button("Exclude from Scans") { m.exclude(it) } }
                         Divider()
                         Button("Feed to Goblin…") { m.feed(it) }
                     }

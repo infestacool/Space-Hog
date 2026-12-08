@@ -91,6 +91,7 @@ final class ScanResult {
     var twinPool: [TwinCandidate] = []
     var regenNodes: [Node] = []
     var denied: [String] = []
+    var skipped: [String] = []   // excluded folders the scan stepped over
     var elapsed: TimeInterval = 0
 
     init(rootPath: String, root: Node) {
@@ -170,13 +171,15 @@ final class Scanner {
     static let twinMinBytes: Int64 = 20_000_000
 
     let rootPath: String
+    let excludes: Set<String>
     private let lock = NSLock()
     private var _progress = ScanProgress()
     private var _cancelled = false
 
-    init(path: String) {
+    init(path: String, excludes: Set<String> = []) {
         let expanded = expandTilde(path)
         rootPath = realPath(expanded) ?? expanded
+        self.excludes = excludes
     }
 
     var progress: ScanProgress {
@@ -225,6 +228,7 @@ final class Scanner {
         var bigThreshold: Int64 = 0
         var twins: [TwinCandidate] = []
         var regen: [Node] = []
+        var skipped: [String] = []
         var files = 0, dirs = 0
         var bytes: Int64 = 0
         var tick = 0
@@ -245,6 +249,13 @@ final class Scanner {
             switch info {
             case FTS_D:
                 let path = String(cString: e.pointee.fts_path)
+                if level > 0 && excludes.contains(path) {
+                    // Excluded: don't descend. fts reports it once more as FTS_DP,
+                    // which the stack-depth check below ignores (nothing was pushed).
+                    fts_set(fts, e, FTS_SKIP)
+                    skipped.append(path)
+                    continue
+                }
                 let name = level == 0 ? (path as NSString).lastPathComponent : entryName(e)
                 let node = Node(name: name.isEmpty ? path : name, path: path, parent: stack.last)
                 if let sp = e.pointee.fts_statp {
@@ -326,6 +337,7 @@ final class Scanner {
         r.bigFiles = big
         r.twinPool = twins
         r.regenNodes = regen
+        r.skipped = skipped
         r.elapsed = Date().timeIntervalSince(started)
         lock.lock()
         _progress.files = files; _progress.dirs = dirs; _progress.bytes = bytes

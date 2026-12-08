@@ -38,6 +38,27 @@ final class AppModel: ObservableObject {
     @Published var pendingFeed: Item?
     @Published var toast: String?
     @Published var happyTick = 0
+    @Published var hasFullDiskAccess = checkFullDiskAccess()
+    @Published var showOnboarding = false
+    @Published var showExcludes = false
+    @Published var excludes: [String] = [] {
+        didSet { if !isAutomation { UserDefaults.standard.set(excludes, forKey: "excludes") } }
+    }
+
+    /// Running under the screenshot harness: don't touch saved settings.
+    let isAutomation = argValue("--snapshot-dir") != nil
+
+    init() {
+        if isAutomation {
+            excludes = CommandLine.arguments.indices
+                .filter { CommandLine.arguments[$0] == "--exclude" && $0 + 1 < CommandLine.arguments.count }
+                .map { realPath(expandTilde(CommandLine.arguments[$0 + 1])) ?? CommandLine.arguments[$0 + 1] }
+            showOnboarding = CommandLine.arguments.contains("--onboarding")
+        } else {
+            excludes = UserDefaults.standard.stringArray(forKey: "excludes") ?? []
+            showOnboarding = !hasFullDiskAccess && !isTestHome
+        }
+    }
 
     private(set) var result: ScanResult?
     private var scanner: Scanner?
@@ -51,7 +72,8 @@ final class AppModel: ObservableObject {
     func startScan(_ raw: String? = nil) {
         guard !isScanning else { return }
         let path = raw ?? pathText
-        let scanner = Scanner(path: path)
+        let scanner = Scanner(path: path, excludes: Set(excludes))
+        showOnboarding = false
         self.scanner = scanner
         pathText = shortPath(scanner.rootPath)
         phase = .scanning
@@ -94,6 +116,9 @@ final class AppModel: ObservableObject {
             navigate(to: r.rootPath)
             phase = .done
             var msg = "Done! \(fmt(r.root.size)) in \(r.root.nfiles.formatted()) files, sniffed in \(String(format: "%.1f", r.elapsed))s."
+            if !r.skipped.isEmpty {
+                msg += " Skipped \(r.skipped.count) excluded folder\(r.skipped.count == 1 ? "" : "s")."
+            }
             if !r.denied.isEmpty {
                 msg += r.denied.count == 1 ? " (1 folder was locked — macOS privacy rules.)"
                                            : " (\(r.denied.count) folders were locked — macOS privacy rules.)"
@@ -166,6 +191,72 @@ final class AppModel: ObservableObject {
         } catch {
             say("Couldn't move it: \(error.localizedDescription)")
         }
+    }
+
+    // MARK: Excluded folders
+
+    func canExclude(_ item: Item) -> Bool {
+        guard item.isDir, let p = item.path else { return false }
+        return p != result?.rootPath && !excludes.contains(p)
+    }
+
+    /// Exclude a folder from future scans and hide it from the current results.
+    func exclude(_ item: Item) {
+        guard canExclude(item), let p = item.path else { return }
+        excludes.append(p)
+        if let r = result {
+            r.forget(p)
+            if selected?.path == p { selected = nil }
+            let cur = currentItem?.path ?? r.rootPath
+            navigate(to: (cur == p || cur.hasPrefix(p + "/")) ? (p as NSString).deletingLastPathComponent : cur)
+            suspects = findSuspects(r)
+            refreshHoard()
+        }
+        showToast("🚫 \(item.name) hidden — skipped in future scans")
+    }
+
+    func addExcludes() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Exclude"
+        panel.message = "Pick folders the goblin should never sniff."
+        panel.directoryURL = URL(fileURLWithPath: goblinHome)
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls {
+            let p = realPath(url.path) ?? url.path
+            if !excludes.contains(p) { excludes.append(p) }
+        }
+    }
+
+    func removeExclude(_ path: String) {
+        excludes.removeAll { $0 == path }
+    }
+
+    // MARK: Full Disk Access
+
+    func refreshFullDiskAccess() {
+        let now = checkFullDiskAccess()
+        if now != hasFullDiskAccess { hasFullDiskAccess = now }
+    }
+
+    func openFullDiskAccessSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    var appBundlePath: String { Bundle.main.bundlePath }
+    var isInApplications: Bool { appBundlePath.hasPrefix("/Applications/") }
+
+    /// Quit and start again, so macOS applies the new permission.
+    func relaunch() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", appBundlePath]
+        try? p.run()
+        NSApp.terminate(nil)
     }
 
     // MARK: Twins

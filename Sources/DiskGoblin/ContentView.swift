@@ -8,16 +8,21 @@ struct ContentView: View {
             T.bg.ignoresSafeArea()
             VStack(spacing: 14) {
                 HeaderView()
-                GaugeView()
+                if !m.showOnboarding { GaugeView() }
                 ScanBar()
                 Group {
+                    if m.showOnboarding {
+                        OnboardingView()
+                    } else {
                     switch m.phase {
                     case .idle: IdleView()
                     case .scanning: ScanningView()
                     case .done: ResultsView()
                     case .failed(let msg): IdleView(error: msg)
                     }
+                    }
                 }
+                .sheet(isPresented: $m.showExcludes) { ExcludesSheet() }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 Text("Nothing is permanently deleted. Eaten things go to your Trash (Put Back works). Empty the Trash to actually reclaim the space.")
                     .font(.system(size: 11)).foregroundStyle(T.muted)
@@ -51,9 +56,8 @@ struct HeaderView: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 18) {
-            GoblinView(chomping: m.isScanning)
-                .frame(width: 96, height: 96)
-                .shadow(color: .black.opacity(0.18), radius: 0, x: 0, y: 4)
+            DGMark(size: 92, munching: m.isScanning)
+                .shadow(color: .black.opacity(0.25), radius: 0, x: 0, y: 4)
                 .offset(y: bounce ? -12 : 0)
                 .rotationEffect(.degrees(bounce ? 6 : 0))
                 .onTapGesture { m.poke() }
@@ -203,6 +207,9 @@ struct ScanBar: View {
                 Button("🔍 Sniff it out") { m.startScan() }.buttonStyle(.chunkyGreen)
                     .keyboardShortcut(.return, modifiers: .command)
                 Button("📂 Choose…") { m.chooseFolder() }.buttonStyle(.chunky)
+                Button(m.excludes.isEmpty ? "🚫 Exclude…" : "🚫 \(m.excludes.count) excluded") { m.showExcludes = true }
+                    .buttonStyle(.chunky)
+                    .help("Folders the goblin skips when sniffing")
             }
             ForEach(presets, id: \.self) { p in
                 Button(p == "~" ? "~ home" : p) { m.startScan(p) }
@@ -230,8 +237,10 @@ struct IdleView: View {
                     Button("🔍 Sniff my home folder") { m.startScan("~") }.buttonStyle(.chunkyGreen)
                     Button("📂 Pick a folder…") { m.chooseFolder() }.buttonStyle(.chunky)
                 }
-                Text("Tip: if folders come up 🔒 locked, give Disk Goblin Full Disk Access in System Settings → Privacy & Security.")
-                    .font(.system(size: 11.5)).foregroundStyle(T.muted).padding(.top, 6)
+                if !m.hasFullDiskAccess {
+                    Button("🔑 Set up Full Disk Access (recommended)") { m.showOnboarding = true }
+                        .buttonStyle(.plain).font(fun(13, .medium)).foregroundStyle(T.accent).padding(.top, 6)
+                }
             }
             .padding(30)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -347,7 +356,7 @@ struct FeedSheet: View {
     let item: Item
     var body: some View {
         VStack(spacing: 10) {
-            GoblinView(chomping: true).frame(width: 70, height: 70)
+            DGMark(size: 64, munching: true)
             Text("Feed this to the goblin?").font(fun(22, .bold))
             Text(fmt(item.size)).font(fun(40, .bold)).foregroundStyle(T.accent)
             Text(shortPath(item.path ?? "")).font(mono(11)).foregroundStyle(T.muted)
