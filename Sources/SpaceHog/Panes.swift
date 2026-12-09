@@ -285,8 +285,9 @@ struct TwinsPane: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 60)
             case .hunting(let checked, let total):
                 VStack(spacing: 10) {
-                    ProgressView(value: Double(checked), total: Double(max(total, 1))).frame(width: 300).tint(T.accent)
+                    ProgressView(value: Double(min(checked, total)), total: Double(max(total, 1))).frame(width: 300).tint(T.accent)
                     Text(S.twinsHunting(checked, total)).font(fun(15, .medium)).foregroundStyle(T.muted)
+                    Button(S.twinsCancel) { m.cancelTwinHunt() }.buttonStyle(.chunkySmall)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 60)
             case .done(let groups):
@@ -313,7 +314,8 @@ struct TwinGroupCard: View {
         let alive = g.paths.filter { !m.eatenPaths.contains($0) }.count
         VStack(alignment: .leading, spacing: 4) {
             (Text("\("◐◑") \((g.paths[0] as NSString).lastPathComponent)").bold()
-             + Text(S.twinsHeader(g.paths.count, fmt(g.size))).foregroundColor(T.muted))
+             + Text(S.twinsHeader(g.paths.count, fmt(g.size))).foregroundColor(T.muted)
+             + Text(g.clones > 0 ? S.twinsClones(g.clones) : "").font(.system(size: 12)).foregroundColor(T.muted))
                 .font(fun(15))
             ForEach(g.paths, id: \.self) { p in
                 ItemRow(item: Item.file(path: p, size: g.size, mtime: 0), maxSize: g.size, canEat: alive > 1)

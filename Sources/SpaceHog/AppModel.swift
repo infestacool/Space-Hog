@@ -17,7 +17,7 @@ final class AppModel: ObservableObject {
             }
         }
     }
-    enum TwinState { case idle, hunting(Int, Int), done([TwinGroup]) }
+    enum TwinState { case idle, hunting(Int64, Int64), done([TwinGroup]) }
 
     @Published var phase: Phase = .idle
     @Published var progress = ScanProgress()
@@ -33,6 +33,7 @@ final class AppModel: ObservableObject {
     @Published var suspects: [Suspect] = []
     @Published var hoard: [Item] = []
     @Published var twins: TwinState = .idle
+    private var twinCancel: TwinCancel?
     @Published var trashBytes: Int64?
     @Published var volume: VolumeInfo? = VolumeInfo.current()
     @Published var pendingFeed: Item?
@@ -79,6 +80,7 @@ final class AppModel: ObservableObject {
         phase = .scanning
         progress = ScanProgress()
         selected = nil
+        twinCancel?.cancel(); twinCancel = nil
         twins = .idle
         say(Quips.pick(S.quipsScan))
         timer?.invalidate()
@@ -259,18 +261,26 @@ final class AppModel: ObservableObject {
     func startTwinHunt() {
         guard let r = result else { return }
         if case .hunting = twins { return }
+        let cancel = TwinCancel()
+        twinCancel = cancel
         twins = .hunting(0, 0)
         say(S.twinsStartMsg)
         let pool = r.twinPool
-        DispatchQueue.global(qos: .userInitiated).async {
+        // Utility priority: a long hunt shouldn't make the rest of the Mac sluggish.
+        DispatchQueue.global(qos: .utility).async {
             var last = Date.distantPast
-            let groups = huntTwins(pool) { checked, total in
+            let found = huntTwins(pool, cancel: cancel) { done, total in
                 if Date().timeIntervalSince(last) > 0.15 {
                     last = Date()
-                    Task { @MainActor in self.twins = .hunting(checked, total) }
+                    Task { @MainActor in
+                        guard self.twinCancel === cancel else { return }
+                        self.twins = .hunting(done, total)
+                    }
                 }
             }
             Task { @MainActor in
+                guard self.twinCancel === cancel, let groups = found else { return }
+                self.twinCancel = nil
                 self.twins = .done(groups)
                 if groups.isEmpty {
                     self.say(S.twinsNoneMsg)
@@ -280,6 +290,14 @@ final class AppModel: ObservableObject {
                 }
             }
         }
+    }
+
+    func cancelTwinHunt() {
+        guard let c = twinCancel else { return }
+        c.cancel()
+        twinCancel = nil
+        twins = .idle
+        say(S.twinsCancelMsg)
     }
 
     // MARK: Misc

@@ -4,7 +4,7 @@
 
 <p align="center"><img src="docs/screenshot.png" width="900" alt="Space Hog showing a star chart (treemap) of a home folder, with a movie file selected and ready to zap"></p>
 
-**The disk cleaner from beyond!** A native macOS app (SwiftUI) with a 1950s atomic-age sci-fi look. Robo-Hog charts where all your gigabytes went, finds the space menaces, and zaps the junk with a ray gun (into the Trash, where Put Back still works). Dark mode by default.
+**The disk cleaner from beyond!** A native macOS app (SwiftUI) with a 1950s atomic-age sci-fi look. Robo-Hog charts where all your gigabytes went, finds the space menaces, and zaps the junk with a ray gun (into the Trash, where Put Back still works). Deep Space (dark) by default, or switch to Sunny for a sunburst daytime look.
 
 📖 Guides, troubleshooting and FAQ live in the [wiki](https://github.com/infestacool/Space-Hog/wiki).
 
@@ -40,7 +40,7 @@ open "dist/Space Hog.app"
   - 🔴 **Danger!**: could matter, so look closely
 
   Where there's a tidier way to clean something (`brew cleanup`, `docker system prune`, …), the app shows the command with a copy button.
-- **◐◑ Twin Planets**: duplicate files over 20 MB, compared by content. It won't let you zap the last copy.
+- **◐◑ Twin Planets**: duplicate files over 20 MB, compared by content. It reads files side by side and stops at the first difference, counts space-sharing APFS clones once, and remembers what it has already checked, so searching again only reads new or changed files. It won't let you zap the last copy.
 - **🚧 Off-limits folders**: folders the scanner never visits, such as backup drives, VMs, or anything you'd rather not see. Add them with the **Off-limits…** button (or Space Hog menu → Off-Limits Folders…, ⇧⌘E), or right-click a folder on the star chart → **Make Off-Limits**. They're remembered between launches.
 - **Zapped**: a running total of what you've zapped this session.
 
@@ -56,7 +56,7 @@ The **Hog-O-Meter** shows how full your disk is, from "light as a satellite" to 
 
 - **Full Disk Access:** on launch, Space Hog checks for it and, if it's missing, walks you through turning it on: open the settings pane, switch on Space Hog, then quit and reopen. You can skip it and come back later from the Space Hog menu. Without it, some folders show up 🔒 locked. If you rebuild the app from source, macOS treats the new build as a different app, so you'll need to switch the permission on again.
 - Sizes are real on-disk usage in base-10 units, the way Finder counts them. APFS clones and snapshots can make freed space smaller than expected.
-- **Appearance:** dark is the default. Switch with the button in the corner, View → Appearance, or Settings (⌘,).
+- **Appearance:** Deep Space (dark) is the default; Sunny is the light theme. Switch with the button in the corner, View → Appearance, or Settings (⌘,).
 - **Shortcuts:** ⌘N scans your home folder, ⌘O picks a folder, ⌘↩ scans again.
 
 ## Project layout

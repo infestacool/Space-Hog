@@ -61,6 +61,7 @@ struct TwinCandidate {
     let size: Int64   // logical size
     let path: String
     let ino: UInt64
+    let mtime: Int64  // nanoseconds, to tell when a remembered fingerprint is stale
 }
 
 final class Node {
@@ -316,7 +317,8 @@ final class Scanner {
                 if Int64(s.st_size) >= Scanner.twinMinBytes {
                     twins.append(TwinCandidate(size: Int64(s.st_size),
                                                path: String(cString: e.pointee.fts_path),
-                                               ino: UInt64(s.st_ino)))
+                                               ino: UInt64(s.st_ino),
+                                               mtime: Int64(s.st_mtimespec.tv_sec) * 1_000_000_000 + Int64(s.st_mtimespec.tv_nsec)))
                 }
                 files += 1
                 bytes += size

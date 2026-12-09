@@ -95,7 +95,7 @@ struct Copy {
     // twins
     var twinsNote: String
     var twinsHunt: String
-    var twinsHunting: (Int, Int) -> String
+    var twinsHunting: (Int64, Int64) -> String
     var twinsNone: String
     var twinsWastedLead: String
     var twinsWastedTail: String
@@ -103,6 +103,9 @@ struct Copy {
     var twinsStartMsg: String
     var twinsFoundMsg: (Int, String) -> String
     var twinsNoneMsg: String
+    var twinsCancel: String
+    var twinsCancelMsg: String
+    var twinsClones: (Int) -> String
 
     // feed sheet
     var feedTitle: String
@@ -290,9 +293,9 @@ extension Copy {
             }
         },
 
-        twinsNote: "Finds identical files over 20 MB by comparing their contents. APFS sometimes stores copies as space-sharing \"clones\", so zapping one may free less than shown.",
+        twinsNote: "Finds identical files over 20 MB by comparing their contents. Space-sharing APFS clones count once, since zapping one frees nothing. Results are remembered, so the next search only reads new or changed files.",
         twinsHunt: "◐◑ Search for twin planets",
-        twinsHunting: { c, t in "Comparing… \(c) / \(t) candidates" },
+        twinsHunting: { done, total in total == 0 ? "Sizing up candidates…" : "Comparing… \(fmt(done)) of \(fmt(total)) read" },
         twinsNone: "No twins over 20 MB. Every object is one of a kind! ✦",
         twinsWastedLead: "Up to ",
         twinsWastedTail: " spent on duplicates. The last copy is always spared.",
@@ -300,6 +303,9 @@ extension Copy {
         twinsStartMsg: "Scanning for identical twins…",
         twinsFoundMsg: { n, wasted in "Found \(n) twin \(plural(n, "group", "groups")) wasting about \(wasted). Keep one of each, Commander!" },
         twinsNoneMsg: "No twins over 20 MB. Every object is one of a kind! ✦",
+        twinsCancel: "Abort search",
+        twinsCancelMsg: "Twin search called off. Ready when you are, Commander.",
+        twinsClones: { n in " · +\(n) space-sharing \(plural(n, "clone", "clones")) (zapping frees nothing)" },
 
         feedTitle: "Zap it with the ray gun?",
         feedSub: "It goes to the Trash. You can still Put Back from Finder.",

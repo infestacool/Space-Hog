@@ -27,8 +27,10 @@ func runSelfTest(_ dir: String, eat: String?) -> Bool {
         print("biggest: " + r.bigFiles.prefix(3).map { "\(shortPath($0.path)) \(fmt($0.size))" }.joined(separator: ", "))
         print("suspects:")
         for s in findSuspects(r) { print("  [\(s.safety.rawValue)] \(s.title) \(fmt(s.size)) items=\(s.items.count) whole=\(s.whole) nested=\(s.nested)") }
-        let twins = huntTwins(r.twinPool) { _, _ in }
-        print("twins: " + twins.map { "\($0.paths.map(shortPath)) \(fmt($0.size))" }.joined(separator: "; "))
+        var read: Int64 = 0
+        let twins = huntTwins(r.twinPool) { done, _ in read = done } ?? []
+        print("twins: " + twins.map { "\($0.paths.map(shortPath)) \(fmt($0.size)) wasted=\(fmt($0.wasted)) clones=\($0.clones)" }.joined(separator: "; ")
+              + " (read \(fmt(read)))")
         print("guards:")
         for p in [r.rootPath, hogHome, H("Documents"), "/etc/hosts", H("Downloads") + "/../Documents",
                   H("Downloads", "nope.dmg"), H("Applications", "Fake.app", "Contents", "MacOS", "x")] {

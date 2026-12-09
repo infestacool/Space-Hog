@@ -24,16 +24,18 @@ struct Palette {
     let bg, paper, ink, muted, line, primary, primaryDk, accent, warn, danger, tileInk, onPrimary: Color
     let safe, think, care: Color
 
-    /// 1950s atomic-age: midnight sky, cream type, turquoise, rocket red, mustard.
+    /// 1950s atomic-age. Dark: midnight sky, cream type, turquoise, rocket red.
+    /// Light ("Sunny"): butter-yellow daylight, cocoa type, burnt orange, sunset red.
     static let spaceHog = Palette(
-        bg: Color(light: 0xf1e6cc, dark: 0x0c1626), paper: Color(light: 0xfbf5e6, dark: 0x14243b),
-        ink: Color(light: 0x1b2738, dark: 0xf4ead0), muted: Color(light: 0x66727f, dark: 0x97a8b4),
-        line: Color(light: 0xdccfae, dark: 0x2a4260), primary: Color(light: 0x1c8c84, dark: 0x4fd1c5),
-        primaryDk: Color(light: 0x136760, dark: 0x2a9d93), accent: Color(light: 0xd63a22, dark: 0xff6a45),
-        warn: Color(hex: 0xf5b82e), danger: Color(hex: 0xff4b3a), tileInk: Color(light: 0x1b2738, dark: 0xfdf6e3),
+        bg: Color(light: 0xffeec4, dark: 0x0c1626), paper: Color(light: 0xfffaea, dark: 0x14243b),
+        ink: Color(light: 0x3b2412, dark: 0xf4ead0), muted: Color(light: 0x7f6146, dark: 0x97a8b4),
+        line: Color(light: 0xecd29a, dark: 0x2a4260), primary: Color(light: 0xc25a08, dark: 0x4fd1c5),
+        primaryDk: Color(light: 0x8f3f02, dark: 0x2a9d93), accent: Color(light: 0xb3262e, dark: 0xff6a45),
+        warn: Color(light: 0xb7790a, dark: 0xf5b82e), danger: Color(light: 0xd2321f, dark: 0xff4b3a),
+        tileInk: Color(light: 0x3b2412, dark: 0xfdf6e3),
         onPrimary: Color(light: 0xffffff, dark: 0x0c1626),
-        safe: Color(light: 0x2f8f57, dark: 0x7dd99a), think: Color(light: 0xc98a0c, dark: 0xf5b82e),
-        care: Color(light: 0xd63a22, dark: 0xff6a45))
+        safe: Color(light: 0x2f7d3a, dark: 0x7dd99a), think: Color(light: 0xa8700a, dark: 0xf5b82e),
+        care: Color(light: 0xb3262e, dark: 0xff6a45))
 }
 
 /// Theme tokens.
@@ -225,15 +227,98 @@ struct Note: View {
 
 // MARK: - Background
 
-/// Window background: a 1950s night sky with a ringed planet.
+/// Window background: a 1950s night sky with a ringed planet, or, in light mode,
+/// a sunny day with an atomic-age sunburst.
 struct SpaceBackground: View {
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
-        ZStack {
-            T.bg
-            LinearGradient(colors: [T.primary.opacity(0.10), .clear, T.accent.opacity(0.06)], startPoint: .top, endPoint: .bottom)
-            Starfield()
-            RingedPlanet()
+        if scheme == .dark {
+            ZStack {
+                T.bg
+                LinearGradient(colors: [T.primary.opacity(0.10), .clear, T.accent.opacity(0.06)], startPoint: .top, endPoint: .bottom)
+                Starfield()
+                RingedPlanet()
+            }
+        } else {
+            ZStack {
+                T.bg
+                LinearGradient(colors: [Color(hex: 0xffd46b).opacity(0.55), Color(hex: 0xfff3d6).opacity(0.2), Color(hex: 0xffb38a).opacity(0.22)],
+                               startPoint: .top, endPoint: .bottom)
+                SunburstSky()
+            }
         }
+    }
+}
+
+/// Where the sun (or the planet, at night) hangs: over the header, right of centre.
+func skyAnchor(_ size: CGSize) -> CGPoint { CGPoint(x: size.width - 360, y: 96) }
+
+/// Mid-century sunburst: faint rays fanning out across the window from a
+/// spiky atomic-age sun. Turns very slowly.
+struct SunburstSky: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 6)) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate
+            Canvas { ctx, size in
+                let c = skyAnchor(size)
+                let reach = hypot(max(c.x, size.width - c.x), max(c.y, size.height - c.y)) + 40
+                let spin = Angle.degrees((t * 0.8).truncatingRemainder(dividingBy: 360))
+
+                // Background rays: alternating wide wedges.
+                let n = 24
+                for i in 0..<n where i % 2 == 0 {
+                    let a0 = Angle.degrees(Double(i) * 360 / Double(n)) + spin
+                    let a1 = a0 + .degrees(360 / Double(n))
+                    var w = Path()
+                    w.move(to: c)
+                    w.addArc(center: c, radius: reach, startAngle: a0, endAngle: a1, clockwise: false)
+                    w.closeSubpath()
+                    ctx.fill(w, with: .radialGradient(Gradient(colors: [Color(hex: 0xffffff).opacity(0.55), Color(hex: 0xffe9a8).opacity(0.0)]),
+                                                     center: c, startRadius: 40, endRadius: reach))
+                }
+
+                // Glow.
+                let glowR: CGFloat = 150
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - glowR, y: c.y - glowR, width: glowR * 2, height: glowR * 2)),
+                         with: .radialGradient(Gradient(colors: [Color(hex: 0xffe27a).opacity(0.75), Color(hex: 0xffe27a).opacity(0)]),
+                                               center: c, startRadius: 30, endRadius: glowR))
+
+                // Starburst spikes: long and short, gold and orange, turning the other way.
+                let r: CGFloat = 38
+                var g = ctx
+                g.translateBy(x: c.x, y: c.y)
+                g.rotate(by: .degrees(-(t * 3).truncatingRemainder(dividingBy: 360)))
+                let spikes = 16
+                for i in 0..<spikes {
+                    let long = i % 2 == 0
+                    let len: CGFloat = long ? r + 30 : r + 15
+                    let half: Double = long ? 7 : 6
+                    let a = Double(i) * 360 / Double(spikes)
+                    func pt(_ deg: Double, _ rad: CGFloat) -> CGPoint {
+                        CGPoint(x: cos(deg * .pi / 180) * rad, y: sin(deg * .pi / 180) * rad)
+                    }
+                    var sp = Path()
+                    sp.move(to: pt(a - half, r - 4))
+                    sp.addLine(to: pt(a, len))
+                    sp.addLine(to: pt(a + half, r - 4))
+                    sp.closeSubpath()
+                    g.fill(sp, with: .color(Color(hex: long ? 0xf2a516 : 0xe86a1a)))
+                }
+
+                // The sun itself.
+                let disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - r + 3, y: c.y - r + 4, width: r * 2, height: r * 2)),
+                         with: .color(Color(hex: 0xb84a0c).opacity(0.35)))
+                ctx.fill(disc, with: .radialGradient(Gradient(colors: [Color(hex: 0xfff6c2), Color(hex: 0xffcf3d), Color(hex: 0xf08a12)]),
+                                                     center: CGPoint(x: c.x - r * 0.3, y: c.y - r * 0.35), startRadius: 2, endRadius: r * 1.5))
+                ctx.stroke(disc, with: .color(Color(hex: 0xb84a0c).opacity(0.6)), lineWidth: 1.5)
+                var shine = ctx
+                shine.clip(to: disc)
+                shine.fill(Path(ellipseIn: CGRect(x: c.x - r * 0.62, y: c.y - r * 0.72, width: r * 0.62, height: r * 0.4)),
+                           with: .color(.white.opacity(0.55)))
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -278,7 +363,7 @@ struct Starfield: View {
 struct RingedPlanet: View {
     var body: some View {
         Canvas { ctx, size in
-            let c = CGPoint(x: size.width - 360, y: 96)
+            let c = skyAnchor(size)
             let r: CGFloat = 40
             func ring(front: Bool) {
                 var g = ctx

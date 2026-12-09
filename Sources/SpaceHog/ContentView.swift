@@ -124,9 +124,9 @@ struct AppearanceButton: View {
     var body: some View {
         let (icon, next, label): (String, String, String) = {
             switch appearance {
-            case "light": return ("sun.max.fill", "system", "Light")
+            case "light": return ("sun.max.fill", "system", "Sunny")
             case "system": return ("circle.lefthalf.filled", "dark", "Match System")
-            default: return ("moon.stars.fill", "light", "Dark")
+            default: return ("moon.stars.fill", "light", "Deep Space")
             }
         }()
         Button { appearance = next } label: {

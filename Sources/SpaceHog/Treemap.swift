@@ -132,7 +132,7 @@ struct TreemapView: View {
                     }
                 }
         }
-        .background(Color(hex: 0x0c1626))
+        .background(Color(light: 0x5a3517, dark: 0x0c1626))
         .clipShape(PanelShape(radius: 12))
         .overlay(PanelShape(radius: 12).stroke(T.ink.opacity(0.45),
                                               lineWidth: 1.5))
@@ -175,7 +175,7 @@ struct TreemapView: View {
             }
             if !t.item.isCrumbs {
                 // Printed-poster look: crisp dark separations between tiles.
-                ctx.stroke(Path(r), with: .color(Color(hex: 0x0c1626).opacity(t.depth == 1 ? 0.35 : 0.8)),
+                ctx.stroke(Path(r), with: .color(Color(light: 0x5a3517, dark: 0x0c1626).opacity(t.depth == 1 ? 0.35 : 0.8)),
                            lineWidth: t.depth == 1 ? 1 : 2)
             } else {
                 ctx.stroke(path, with: t.depth == 1 ? .color(.black.opacity(0.2)) : border, lineWidth: 1)

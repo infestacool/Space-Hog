@@ -90,8 +90,8 @@ struct SpaceHogApp: App {
             }
             CommandGroup(after: .toolbar) {
                 Picker("Appearance", selection: $appearance) {
-                    Text("Dark (Default)").tag("dark")
-                    Text("Light").tag("light")
+                    Text("Deep Space (Default)").tag("dark")
+                    Text("Sunny").tag("light")
                     Text("Match System").tag("system")
                 }
                 Divider()
@@ -109,12 +109,12 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Picker("Appearance", selection: $appearance) {
-                Text("Dark (Default)").tag("dark")
-                Text("Light").tag("light")
+                Text("Deep Space (Default)").tag("dark")
+                Text("Sunny").tag("light")
                 Text("Match System").tag("system")
             }
             .pickerStyle(.radioGroup)
-            Text("Space is dark. Light mode works too.")
+            Text("Deep Space is dark. Sunny is the light theme, with the sun out.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(24)
