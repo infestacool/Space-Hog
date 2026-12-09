@@ -188,6 +188,23 @@ struct Copy {
     var menuExcludes: String
     var menuScanHome: String
     var menuScanFolder: String
+    var menuCheckUpdates: String
+
+    // updates
+    var updateBadge: (String) -> String
+    var updateBadgeHelp: String
+    var updateQuip: (String) -> String
+    var updateTitle: (String) -> String
+    var updateBody: (String, String) -> String
+    var updateDownload: String
+    var updateLater: String
+    var updateSkip: String
+    var updateNoneTitle: String
+    var updateNoneBody: (String) -> String
+    var updateFailedTitle: String
+    var updateFailedBody: String
+    var settingsCheckUpdates: String
+    var settingsUpdatesNote: String
 }
 
 private func plural(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? one : many }
@@ -351,7 +368,7 @@ extension Copy {
         rTooHigh: "too close to the core of your disk",
 
         obTitle: "CLEARANCE REQUIRED! 🔑",
-        obBody: "macOS hides some folders from apps (Mail, Messages, Safari, other apps' data and more) behind a force field unless you turn on **Full Disk Access**. Without it, the star chart has blind spots and big junk can hide. Space Hog only reads file sizes. It never sends anything anywhere, and it only zaps things to the Trash when you say so.",
+        obBody: "macOS hides some folders from apps (Mail, Messages, Safari, other apps' data and more) behind a force field unless you turn on **Full Disk Access**. Without it, the star chart has blind spots and big junk can hide. Space Hog only reads file sizes. It never sends your files or anything about them anywhere, and it only zaps things to the Trash when you say so.",
         obSkip: "Skip for now",
         ob1Title: "Open the Full Disk Access settings",
         ob1Detail: "This jumps straight to System Settings → Privacy & Security → Full Disk Access. macOS may ask for your password or Touch ID to make changes.",
@@ -380,6 +397,22 @@ extension Copy {
         menuFDA: "Full Disk Access Clearance…",
         menuExcludes: "Off-Limits Folders…",
         menuScanHome: "Scan Home Planet",
-        menuScanFolder: "Scan a Planet…"
+        menuScanFolder: "Scan a Planet…",
+        menuCheckUpdates: "Check for Updates…",
+
+        updateBadge: { v in "⬆ \(v) is here!" },
+        updateBadgeHelp: "A newer Space Hog is out. Click for details.",
+        updateQuip: { v in "Incoming transmission! Space Hog \(v) has landed. Click the badge up top for details." },
+        updateTitle: { v in "Space Hog \(v) has landed!" },
+        updateBody: { new, cur in "You're flying \(cur). Get \(new) from the GitHub release page: download the DMG and drag the new Space Hog onto Applications." },
+        updateDownload: "Open Release Page",
+        updateLater: "Later",
+        updateSkip: "Skip This Version",
+        updateNoneTitle: "You're up to date",
+        updateNoneBody: { v in "Space Hog \(v) is the newest version. Carry on, Commander!" },
+        updateFailedTitle: "Couldn't check for updates",
+        updateFailedBody: "GitHub didn't answer. Check your internet connection and try again, or visit github.com/infestacool/Space-Hog/releases.",
+        settingsCheckUpdates: "Check for updates at launch",
+        settingsUpdatesNote: "Asks GitHub for the latest version number. Nothing about you or your files is sent."
     )
 }

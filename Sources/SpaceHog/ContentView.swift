@@ -79,7 +79,16 @@ struct HeaderView: View {
             }
             Spacer(minLength: 10)
             VStack(alignment: .trailing, spacing: 10) {
-                AppearanceButton(appearance: $appearance)
+                HStack(spacing: 8) {
+                    if let u = m.update {
+                        Button(S.updateBadge(u.version)) { m.presentUpdate() }
+                            .buttonStyle(.chunkySmallFeed)
+                            .help(S.updateBadgeHelp)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                    AppearanceButton(appearance: $appearance)
+                }
+                .animation(.spring(response: 0.4, dampingFraction: 0.6), value: m.update)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(S.bellyLabel)
                         .font(hud(10.5))

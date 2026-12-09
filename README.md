@@ -57,6 +57,7 @@ The **Hog-O-Meter** shows how full your disk is, from "light as a satellite" to 
 - **Full Disk Access:** on launch, Space Hog checks for it and, if it's missing, walks you through turning it on: open the settings pane, switch on Space Hog, then quit and reopen. You can skip it and come back later from the Space Hog menu. Without it, some folders show up 🔒 locked. If you rebuild the app from source, macOS treats the new build as a different app, so you'll need to switch the permission on again.
 - Sizes are real on-disk usage in base-10 units, the way Finder counts them. APFS clones and snapshots can make freed space smaller than expected.
 - **Appearance:** Deep Space (dark) is the default; Sunny is the light theme. Switch with the button in the corner, View → Appearance, or Settings (⌘,).
+- **Updates:** at launch, Space Hog asks GitHub whether a newer version is out and shows a badge if so (that request is the only network access, and it sends nothing about you or your files). Check any time from Space Hog → Check for Updates…, or turn the launch check off in Settings.
 - **Shortcuts:** ⌘N scans your home folder, ⌘O picks a folder, ⌘↩ scans again.
 
 ## Project layout

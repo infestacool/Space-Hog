@@ -12,6 +12,19 @@ enum Entry {
         if let i = args.firstIndex(of: "--selftest"), i + 1 < args.count {
             exit(runSelfTest(args[i + 1], eat: argValue("--selftest-eat")) ? 0 : 1)
         }
+        if args.contains("--check-updates") {   // print the update check result and exit
+            let done = DispatchSemaphore(value: 0)
+            Task.detached {
+                switch await UpdateChecker.check() {
+                case .newer(let u): print("newer: \(u.version) \(u.page)")
+                case .upToDate(let v): print("up to date: \(v)")
+                case .failed: print("failed")
+                }
+                done.signal()
+            }
+            done.wait()
+            exit(0)
+        }
         migrateOldSettings()
         SpaceHogApp.main()
     }
@@ -71,10 +84,14 @@ struct SpaceHogApp: App {
                 .environmentObject(model)
                 .onChange(of: appearance) { _, new in applyAppearance(new) }
                 .task { await model.runAutomationIfRequested() }
+                .task { await model.launchUpdateCheck() }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1220, height: 900)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button(S.menuCheckUpdates) { Task { await model.checkForUpdatesNow() } }
+            }
             CommandGroup(replacing: .newItem) {
                 Button(S.menuScanHome) { model.startScan("~") }
                     .keyboardShortcut("n")
@@ -106,6 +123,7 @@ struct SpaceHogApp: App {
 
 struct SettingsView: View {
     @AppStorage("appearance") private var appearance = "dark"
+    @AppStorage(AppModel.checkUpdatesKey) private var checkUpdates = true
     var body: some View {
         Form {
             Picker("Appearance", selection: $appearance) {
@@ -115,6 +133,10 @@ struct SettingsView: View {
             }
             .pickerStyle(.radioGroup)
             Text("Deep Space is dark. Sunny is the light theme, with the sun out.")
+                .font(.caption).foregroundStyle(.secondary)
+            Divider().padding(.vertical, 6)
+            Toggle(S.settingsCheckUpdates, isOn: $checkUpdates)
+            Text(S.settingsUpdatesNote)
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(24)

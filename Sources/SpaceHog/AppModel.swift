@@ -40,6 +40,7 @@ final class AppModel: ObservableObject {
     @Published var toast: String?
     @Published var happyTick = 0
     @Published var hasFullDiskAccess = checkFullDiskAccess()
+    @Published var update: UpdateInfo?
     @Published var showOnboarding = false
     @Published var showExcludes = false
     @Published var excludes: [String] = [] {
