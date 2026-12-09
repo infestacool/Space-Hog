@@ -40,7 +40,7 @@ open "dist/Space Hog.app"
   - 🔴 **Danger!**: could matter, so look closely
 
   Where there's a tidier way to clean something (`brew cleanup`, `docker system prune`, …), the app shows the command with a copy button.
-- **◐◑ Twin Planets**: duplicate files over 20 MB, compared by content. It reads files side by side and stops at the first difference, counts space-sharing APFS clones once, and remembers what it has already checked, so searching again only reads new or changed files. It won't let you zap the last copy.
+- **◐◑ Twin Planets**: duplicate files over 20 MB, compared by content. It reads files side by side and stops at the first difference, counts space-sharing APFS clones once, and remembers what it has already checked, so searching again only reads new or changed files. Online-only cloud files (iCloud, OneDrive, Dropbox, …) are skipped, so nothing gets downloaded. It won't let you zap the last copy.
 - **🚧 Off-limits folders**: folders the scanner never visits, such as backup drives, VMs, or anything you'd rather not see. Add them with the **Off-limits…** button (or Space Hog menu → Off-Limits Folders…, ⇧⌘E), or right-click a folder on the star chart → **Make Off-Limits**. They're remembered between launches.
 - **Zapped**: a running total of what you've zapped this session.
 

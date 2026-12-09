@@ -314,7 +314,9 @@ final class Scanner {
                         bigThreshold = big.last?.size ?? 0
                     }
                 }
-                if Int64(s.st_size) >= Scanner.twinMinBytes {
+                // Online-only cloud files (iCloud, OneDrive, Dropbox…) report their full size but
+                // aren't on this disk; reading them would download them. Leave them out.
+                if Int64(s.st_size) >= Scanner.twinMinBytes && s.st_flags & UInt32(SF_DATALESS) == 0 {
                     twins.append(TwinCandidate(size: Int64(s.st_size),
                                                path: String(cString: e.pointee.fts_path),
                                                ino: UInt64(s.st_ino),

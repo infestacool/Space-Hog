@@ -37,6 +37,14 @@ let twinCachePath = H("Library", "Caches", "io.github.infestacool.SpaceHog", "tw
 /// `progress(bytesRead, bytesToRead)` is called as it goes. Returns nil if cancelled.
 func huntTwins(_ pool: [TwinCandidate], cachePath: String? = twinCachePath, cancel: TwinCancel? = nil,
                progress: (Int64, Int64) -> Void) -> [TwinGroup]? {
+    // Never download online-only cloud files while hunting: reading one fails at once instead.
+    let prevPolicy = getiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD)
+    setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, IOPOL_MATERIALIZE_DATALESS_FILES_OFF)
+    defer {
+        setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD,
+                       prevPolicy >= 0 ? prevPolicy : IOPOL_MATERIALIZE_DATALESS_FILES_DEFAULT)
+    }
+
     let cache = FingerprintCache(path: cachePath)
     defer { cache.save() }
 
@@ -170,6 +178,9 @@ private let quickChunk = 65536
 private func openUncached(_ path: String) -> Int32? {
     let fd = open(path, O_RDONLY | O_NOFOLLOW)
     guard fd >= 0 else { return nil }
+    // Belt and braces: skip a file that went online-only after the scan.
+    var st = stat()
+    if fstat(fd, &st) != 0 || st.st_flags & UInt32(SF_DATALESS) != 0 { close(fd); return nil }
     _ = fcntl(fd, F_NOCACHE, 1)   // don't push the user's working set out of the file cache
     return fd
 }
